@@ -74,8 +74,10 @@ progress::-moz-progress-bar{background:var(--lime)}
  <form id="adminSearch" class="account-form">
   <label>이메일 검색<input id="adminQuery" type="search" maxlength="254"></label>
   <button class="btn">검색</button>
+  <button type="button" class="btn" id="adminExport" disabled>CSV 다운로드</button>
  </form>
  <p id="adminMessage" class="small mute" role="status"></p>
+ <p id="adminExportMessage" class="small mute" role="status" hidden></p>
  <div class="account-table" id="adminTable" hidden>
   <table><thead><tr><th scope="col">이메일</th><th scope="col">등록일</th><th scope="col">학습 중</th><th scope="col">완료</th><th scope="col">북마크</th><th scope="col">최근 활동</th></tr></thead><tbody id="adminRows"></tbody></table>
  </div>
@@ -420,6 +422,9 @@ let syncRevision=0;
 let reportRevision=0;
 let reportPage=0;
 let reportSearch='';
+let exportingReport=false;
+const reportPageSize=50;
+const reportTimeZone='Asia/Seoul';
 
 const adminMenu=document.createElement('button');
 adminMenu.className='navbtn';
@@ -451,6 +456,8 @@ function clearCloudSession(){
  logoutButton.hidden=true;
  $('adminRows').replaceChildren();
  $('adminQuery').value='';
+ $('adminExport').disabled=true;
+ $('adminExportMessage').hidden=true;
  reportSearch='';
  reportPage=0;
  $('syncNotice').hidden=true;
@@ -551,11 +558,11 @@ async function renderAdmin(){
  const revision=++reportRevision;
  $('adminMessage').textContent='학습 현황을 불러오는 중입니다…';
  $('adminTable').hidden=true;$('adminPager').hidden=true;
+ $('adminExport').disabled=true;
  try{
-  const {data,error}=await cloud.rpc('ignite_admin_report',{p_search:reportSearch,p_offset:reportPage*50});
+  const data=await fetchAdminReport(reportSearch,reportPage*reportPageSize);
   if(revision!==reportRevision||view!=='admin'||!isAdmin)return;
-  if(error)throw error;
-  const date=new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short'});
+  const date=new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short',timeZone:reportTimeZone});
   $('adminRows').replaceChildren(...data.map(row=>{
    const tr=document.createElement('tr');
    const values=[row.email,date.format(new Date(row.registered_at)),row.in_progress,
@@ -566,12 +573,69 @@ async function renderAdmin(){
   const total=Number(data[0]?.total||0);
   $('adminMessage').textContent=data.length?'인증된 사용자 '+num(total)+'명':'해당하는 사용자가 없습니다.';
   $('adminTable').hidden=!data.length;
-  $('adminPager').hidden=reportPage===0&&total<=50;
+  $('adminExport').disabled=exportingReport||!data.length;
+  $('adminPager').hidden=reportPage===0&&total<=reportPageSize;
   $('adminPrev').disabled=reportPage===0;
-  $('adminNext').disabled=(reportPage+1)*50>=total;
-  $('adminPage').textContent=(reportPage+1)+' / '+Math.max(1,Math.ceil(total/50));
+  $('adminNext').disabled=(reportPage+1)*reportPageSize>=total;
+  $('adminPage').textContent=(reportPage+1)+' / '+Math.max(1,Math.ceil(total/reportPageSize));
  }catch{
   if(revision===reportRevision)$('adminMessage').textContent='학습 현황을 불러오지 못했습니다. 관리자 로그인 상태를 확인한 뒤 다시 검색하세요.';
+ }
+}
+
+async function fetchAdminReport(search,offset){
+ const {data,error}=await cloud.rpc('ignite_admin_report',{p_search:search,p_offset:offset});
+ if(error)throw error;
+ return data;
+}
+
+function csvCell(value){
+ let text=String(value??'');
+ if(typeof value==='string'&&/^[\t\r\n]|^\s*[=+@-]/u.test(text))text="'"+text;
+ return '"'+text.replaceAll('"','""')+'"';
+}
+
+async function exportAdminReport(){
+ if(!isAdmin||exportingReport)return;
+ const adminId=learner.id;
+ const search=reportSearch;
+ const status=$('adminExportMessage');
+ exportingReport=true;
+ $('adminExport').disabled=true;
+ status.hidden=false;
+ status.textContent='CSV를 준비하는 중입니다…';
+ try{
+  const rows=await fetchAdminReport(search,0);
+  const total=Number(rows[0]?.total||0);
+  for(let offset=reportPageSize;offset<total;offset+=reportPageSize){
+   if(learner?.id!==adminId||!isAdmin)return;
+   const batch=await fetchAdminReport(search,offset);
+   if(!batch.length||Number(batch[0].total)!==total)throw new Error('Report changed during export');
+   rows.push(...batch);
+  }
+  if(learner?.id!==adminId||!isAdmin)return;
+  if(rows.length!==total||new Set(rows.map(row=>row.email)).size!==total)throw new Error('Incomplete report');
+  const date=new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeStyle:'medium',timeZone:reportTimeZone});
+  const formatDate=value=>value?date.format(new Date(value)):'';
+  const lines=[['이메일','등록일 (한국시간)','학습 중','완료','북마크','최근 활동 (한국시간)'],
+   ...rows.map(row=>[row.email,formatDate(row.registered_at),Number(row.in_progress),
+    Number(row.completed),Number(row.bookmarks),formatDate(row.last_activity)])];
+  const csv='\uFEFF'+lines.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const download=document.createElement('a');
+  const today=new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeZone:reportTimeZone}).format(new Date());
+  download.href=url;
+  download.download='Ignite-2026-학습현황-'+today+'.csv';
+  document.body.append(download);
+  download.click();
+  download.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  status.textContent=num(total)+'명의 학습 현황을 CSV로 저장했습니다.';
+ }catch{
+  if(learner?.id===adminId&&isAdmin)status.textContent='CSV를 저장하지 못했습니다. 관리자 화면에서 다시 시도하세요.';
+ }finally{
+  exportingReport=false;
+  $('adminExport').disabled=!isAdmin||$('adminTable').hidden;
  }
 }
 
@@ -624,8 +688,11 @@ async function startCloudLearning(){
   if(syncQueue.length){event.preventDefault();event.returnValue=true;}
  });
  $('adminSearch').onsubmit=event=>{
-  event.preventDefault();reportSearch=$('adminQuery').value.trim();reportPage=0;void renderAdmin();
+  event.preventDefault();reportSearch=$('adminQuery').value.trim();reportPage=0;
+  $('adminExportMessage').hidden=true;
+  void renderAdmin();
  };
+ $('adminExport').onclick=()=>void exportAdminReport();
  $('adminPrev').onclick=()=>{--reportPage;void renderAdmin();};
  $('adminNext').onclick=()=>{++reportPage;void renderAdmin();};
  if(!cloudConfig.url||!cloudConfig.key){
