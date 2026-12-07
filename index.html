@@ -62,7 +62,7 @@ progress::-moz-progress-bar{background:var(--lime)}
   <button class="btn accent">인증 코드 받기</button>
  </form>
  <form id="verifyCode" class="account-form" hidden>
-  <label>인증 코드<input id="learnerCode" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+  <label>8자리 인증 코드<input id="learnerCode" type="text" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required></label>
   <button class="btn accent">이메일 인증</button>
   <button type="button" class="btn" id="resendCode">코드 다시 받기</button>
   <button type="button" class="btn" id="editEmail">이메일 변경</button>
@@ -534,7 +534,7 @@ async function requestCode(email){
  $('sendCode').hidden=true;$('verifyCode').hidden=false;
  $('learnerCode').value='';
  $('learnerCode').focus();
- setAuthMessage(email+'로 보낸 6자리 코드를 입력하세요.');
+ setAuthMessage(email+'로 보낸 8자리 코드를 입력하세요.');
 }
 
 async function runAuthAction(form,action,message){
