@@ -376,7 +376,7 @@ function renderPath(){
 }
 function renderDetail(r){
  const guide=hasWalkthrough(r)?'<button class="btn accent" id="openWalkthrough">따라하기</button>':'';
- const video=[['official',r.player,'공식 다시보기'],['youtube',r.youtube,'YouTube에서 보기'],['extra',r.extraYoutube,'추가 YouTube 영상']]
+ const video=[['youtube',r.youtube,'YouTube에서 보기'],['official',r.player,'공식 다시보기'],['extra',r.extraYoutube,'추가 YouTube 영상']]
   .filter(([,url])=>url).map(([kind,url,label])=>kind==='official'||canEmbedYouTube
    ?button('play',kind,label,playback===kind)
    :ext(url,label+' (새 탭)')).join('');
@@ -404,11 +404,15 @@ function showDetail(r,trigger){
  renderDetail(r);
  const hasYouTube=Boolean(r.youtube||r.extraYoutube);
  $('youtubeLanguageNote').hidden=canEmbedYouTube||!hasYouTube;
- if(r.player){
+ if(canEmbedYouTube&&r.youtube){
+  playVideo(r,'youtube',false);
+ }else if(r.player){
   playVideo(r,'official',false);
+ }else if(canEmbedYouTube&&r.extraYoutube){
+  playVideo(r,'extra',false);
  }else{
   $('player').innerHTML='<p class="lesson-placeholder">'+(hasYouTube
-   ?(canEmbedYouTube?'재생할 영상을 선택하세요.':'YouTube에서 이 세션을 시청할 수 있습니다.')
+   ?'YouTube에서 이 세션을 시청할 수 있습니다.'
    :'이 세션의 다시보기 링크가 없습니다. 세션 자료를 확인해 주세요.')+'</p>';
   $('playerNote').textContent=!canEmbedYouTube&&hasYouTube?'이 파일을 직접 열면 YouTube는 새 탭에서 재생됩니다.':'';
  }
@@ -458,9 +462,9 @@ function playVideo(r,kind,scrollToPlayer=true,trackOfficial=true){
   if(learner)startWatching(r,kind,frame);
  }
  const fallback=kind==='official'?(r.official||original):original;
- $('playerNote').innerHTML='재생이 제한되면 '+(kind==='official'
-  ?'<a target="_blank" rel="noopener noreferrer" href="'+escape(fallback)+'">새 탭에서 원본 영상 열기</a>'
-  :'<a target="_blank" rel="noopener noreferrer" href="'+escape(fallback)+'">새 탭에서 YouTube 열기</a>');
+ $('playerNote').innerHTML=kind==='official'
+  ?'재생이 제한되면 <a target="_blank" rel="noopener noreferrer" href="'+escape(fallback)+'">새 탭에서 원본 영상 열기</a>'
+  :'자동으로 시작되지 않으면 플레이어의 재생(▶)을 누르세요. · <a target="_blank" rel="noopener noreferrer" href="'+escape(fallback)+'">새 탭에서 YouTube 열기</a>';
  if(canTrackOfficial)$('playerNote').insertAdjacentHTML('beforeend',' · '+button('original-player',r.id,'Microsoft 원본 플레이어'));
  if(kind==='official'&&learner&&!canTrackOfficial){
   $('watchNote').hidden=false;
