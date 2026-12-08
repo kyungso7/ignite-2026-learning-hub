@@ -391,7 +391,7 @@ function playVideo(r,kind,scrollToPlayer=true,trackOfficial=true){
  }
  const fallback=kind==='official'?(r.official||original):original;
  $('playerNote').innerHTML='재생이 제한되면 '+(kind==='official'
-  ?'<a href="'+escape(fallback)+'">현재 탭에서 원본 영상 열기</a>'
+  ?'<a target="_blank" rel="noopener noreferrer" href="'+escape(fallback)+'">새 탭에서 원본 영상 열기</a>'
   :'<a target="_blank" rel="noopener noreferrer" href="'+escape(fallback)+'">새 탭에서 YouTube 열기</a>');
  if(canTrackOfficial)$('playerNote').insertAdjacentHTML('beforeend',' · '+button('original-player',r.id,'Microsoft 원본 플레이어'));
  if(kind==='official'&&learner&&!canTrackOfficial){
