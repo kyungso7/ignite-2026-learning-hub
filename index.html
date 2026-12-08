@@ -19,6 +19,7 @@
 .lesson-placeholder{padding:22px;text-align:center;color:var(--mute)}
 .lesson-return{margin:16px 0 12px}
 .playback-note{margin:9px 0 0}
+.watch-highlight{color:var(--lime);font-weight:700}
 .journey-progress{margin:12px 0}
 .progress-label{display:flex;justify-content:space-between;gap:8px;align-items:center}
 progress{display:block;width:100%;height:12px;margin-top:8px;accent-color:var(--lime);border:0;border-radius:8px;overflow:hidden;background:#30394c}
@@ -216,7 +217,7 @@ function card(r){
  const yid=r.youtube?new URL(r.youtube).searchParams.get('v'):'';
  const pic=yid?'https://i.ytimg.com/vi/'+encodeURIComponent(yid)+'/mqdefault.jpg':r.thumb;
  const watched=view==='saved'&&learner?watchSummary(r.id):'';
- return '<article class="card"><div class="thumb"><span>'+escape(types[r.type]||r.type)+'</span>'+(pic?'<img src="'+escape(pic)+'" loading="lazy" alt="">':'')+'</div><div class="cardbody"><div class="pills">'+tags(r)+'</div><h3>'+escape(r.title)+'</h3><p>'+description+'</p><div class="small mute">'+escape(r.topics.slice(0,2).join(', '))+'</div>'+(watched?'<div class="small mute">시청 위치 · '+escape(watched)+'</div>':'')+'<div class="actions">'+openButton(r)+bookButton(r)+'</div></div></article>';
+ return '<article class="card"><div class="thumb"><span>'+escape(types[r.type]||r.type)+'</span>'+(pic?'<img src="'+escape(pic)+'" loading="lazy" alt="">':'')+'</div><div class="cardbody"><div class="pills">'+tags(r)+'</div><h3>'+escape(r.title)+'</h3><p>'+description+'</p><div class="small mute">'+escape(r.topics.slice(0,2).join(', '))+'</div>'+(watched?'<div class="small watch-highlight">시청 위치 · '+escape(watched)+'</div>':'')+'<div class="actions">'+openButton(r)+bookButton(r)+'</div></div></article>';
 }
 function match(r){
  const p=state.progress[r.id];
@@ -938,7 +939,14 @@ function watchController(r,kind,readTime,isPlaying){
  let hasPlayed=false;
  const note=$('watchNote');
  note.hidden=false;
- note.textContent=saved?'저장한 위치 '+watchTime(saved)+'부터 이어봅니다.':'로그인한 계정에 이 영상의 시청 위치를 저장합니다.';
+ if(saved){
+  const resume=document.createElement('span');
+  resume.className='watch-highlight';
+  resume.textContent='저장한 위치 '+watchTime(saved)+'부터 이어봅니다.';
+  note.replaceChildren(resume);
+ }else{
+  note.textContent='로그인한 계정에 이 영상의 시청 위치를 저장합니다.';
+ }
  const control={
   sample:()=>{if(watchPlayer!==control)return;if(isPlaying())hasPlayed=true;if(hasPlayed)rememberPosition(r.id,kind,readTime());},
   ended:()=>{if(watchPlayer!==control)return;hasPlayed=false;rememberPosition(r.id,kind,0);}
