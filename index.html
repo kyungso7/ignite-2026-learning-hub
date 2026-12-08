@@ -65,7 +65,6 @@ progress::-moz-progress-bar{background:var(--lime)}
 .club-features h3{font-size:1.02rem;margin-bottom:6px}
 .club-features p{margin:0}
 .footer-content{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px}
-#resourceCategories{margin-bottom:12px}
 @media(min-width:901px){.tools.resource-tools{grid-template-columns:minmax(210px,2fr) repeat(3,minmax(110px,1fr))}}
 .account-panel{margin-top:22px}
 .account-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
@@ -84,9 +83,9 @@ progress::-moz-progress-bar{background:var(--lime)}
 </head>
 <body>
 <header class="mast"><div class="wrap"><div class="brand"><b>코파일럿 클럽</b> / Ignite 2026</div><nav aria-label="주 메뉴" id="nav">
-<button class="navbtn" data-view="library">비디오 라이브러리</button><button class="navbtn" data-view="journey">러닝 저니</button><button class="navbtn" data-view="labs">핸즈온·자료</button><button class="navbtn" data-view="news">뉴스·공식 문서</button><button class="navbtn" data-view="saved">내 학습 <span id="saveCount"></span></button><button class="navbtn" data-view="club">코파일럿 클럽 소개</button>
+<button class="navbtn" data-view="library">비디오 라이브러리</button><button class="navbtn" data-view="journey">러닝 저니</button><button class="navbtn" data-view="labs">핸즈온</button><button class="navbtn" data-view="news">뉴스·공식 문서</button><button class="navbtn" data-view="saved">내 학습 <span id="saveCount"></span></button><button class="navbtn" data-view="club">코파일럿 클럽 소개</button>
 </nav></div></header>
-<div class="wrap hero" id="hero"><div><div class="eyebrow">코파일럿 클럽 멤버 학습 공간</div><h1>Ignite 2026 러닝 허브</h1><p>다시보기를 찾고, 발표 자료를 읽고, 공식 실습으로 이어가세요.</p><div class="actions"><button class="btn accent" id="start">러닝 저니 시작</button><button class="btn" id="resume" hidden>이어서 학습</button></div><p class="facts" id="counts"></p></div></div>
+<div class="wrap hero" id="hero"><div><div class="eyebrow">코파일럿 클럽 멤버 학습 공간</div><h1>Ignite 2026 러닝 허브</h1><p>세션 다시보기를 찾고 한국어 따라하기로 실습하세요.</p><div class="actions"><button class="btn accent" id="start">러닝 저니 시작</button><button class="btn" id="resume" hidden>이어서 학습</button></div><p class="facts" id="counts"></p></div></div>
 <main class="wrap">
 <p id="storageNotice" class="notice" hidden role="status">이 브라우저에서는 학습 기록을 저장할 수 없습니다. 현재 탭에서는 기능을 사용할 수 있습니다.</p>
 <div id="syncNotice" hidden role="status"><span id="syncText"></span> <button class="btn" id="syncRetry">다시 저장</button></div>
@@ -132,14 +131,10 @@ progress::-moz-progress-bar{background:var(--lime)}
 </section>
 <section id="browse">
 <div class="section-head"><div><h2 id="browseTitle">비디오 라이브러리</h2><div class="mute small" id="browseHint"></div></div><button class="btn" id="reset">필터 초기화</button></div>
-<div class="controls" id="resourceCategories" role="group" aria-label="자료 카테고리" hidden>
- <button class="btn" data-resource-category="slides" aria-pressed="true">PPT</button>
- <button class="btn" data-resource-category="lab" aria-pressed="false">핸즈온</button>
-</div>
 <div class="panel"><div class="tools" id="browseTools">
 <label>검색<input id="query" type="search" placeholder="세션명, 코드, 발표자, 태그"></label>
 <label>공식 주제<select id="topic"></select></label><label>난이도<select id="level"><option value="">모든 난이도</option><option value="100">100 · 기초</option><option value="200">200 · 중급</option><option value="300">300 · 고급</option><option value="400">400 · 전문가</option><option value="0">난이도 미지정</option></select></label>
-<label id="mediaFilter">자료<select id="media"><option value="">모든 자료</option><option value="video">다시보기</option><option value="youtube">지정 YouTube 영상</option><option value="slides">발표 자료</option><option value="lab">핸즈온·실습</option><option value="resources">추가 자료</option><option value="transcript">자막·대본</option></select></label>
+<label id="mediaFilter">자료<select id="media"><option value="">모든 자료</option><option value="video">다시보기</option><option value="youtube">지정 YouTube 영상</option><option value="lab">핸즈온</option><option value="resources">추가 자료</option><option value="transcript">자막·대본</option></select></label>
 <label>학습 상태<select id="progress"><option value="">모든 상태</option><option value="book">북마크</option><option value="started">학습 중</option><option value="done">완료</option><option value="new">미학습</option></select></label>
 </div><div class="controls"><label class="small mute">세션 유형 <select id="type"></select></label><output id="resultCount" class="small mute" aria-live="polite"></output></div></div>
 <div class="grid" id="results"></div><div class="pager" id="pager"><button class="btn" id="prev">이전</button><span id="pageText"></span><button class="btn" id="next">다음</button></div>
@@ -218,7 +213,6 @@ if(!cloudEnabled){
  try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&saved.book&&saved.progress) state=saved;}catch{$('storageNotice').hidden=false;}
 }
 let view='library',page=1,mode='level',selectedPath='',active='',playback='',returnScroll=0,returnFocus=null;
-let resourceCategory='slides';
 const perPage=18;
 const types={'Keynote':'기조연설','Breakout':'주제별 세션','Theater':'시어터','Lab':'현장 랩','Digital Lab':'디지털 랩','Innovation Session':'혁신 세션','Broadcast Stage':'방송','Pre-recorded':'사전 녹화','Lightning Talk':'라이트닝 토크','Table Talk':'테이블 토크','Interview':'대담'};
 const levels={100:'기초',200:'중급',300:'고급',400:'전문가'};
@@ -264,8 +258,8 @@ function updateCounts(){
  if(!$('resume').hidden)$('resume').title=byId.get(state.last).title;
 }
 const hasVideo=r=>Boolean(r.player||r.youtube);
-const hasLab=r=>r.lab||r.resources.some(x=>x.type==='실습');
-const mediaTests={video:hasVideo,youtube:r=>!!r.youtube,slides:r=>r.resources.some(x=>x.type==='발표 자료'),lab:hasLab,resources:r=>r.resources.some(x=>x.type==='추가 자료'),transcript:r=>r.resources.some(x=>x.type==='자막')};
+const hasWalkthrough=r=>Object.hasOwn(walkthroughs,r.code);
+const mediaTests={video:hasVideo,youtube:r=>!!r.youtube,lab:hasWalkthrough,resources:r=>r.resources.some(x=>x.type==='추가 자료'),transcript:r=>r.resources.some(x=>x.type==='자막')};
 const statusName={started:'학습 중',done:'완료'};
 const num=n=>n.toLocaleString('ko-KR');
 const tags=r=>[r.code,levels[r.level],r.minutes?r.minutes+'분':'',statusName[state.progress[r.id]]].filter(Boolean).map(t=>'<span class="pill'+(t==='완료'?' done':'')+'">'+escape(t)+'</span>').join('');
@@ -281,7 +275,7 @@ function card(r){
 function match(r){
  const p=state.progress[r.id];
  if(view==='saved'&&!state.book[r.id]&&!p&&state.last!==r.id)return false;
- const media=view==='labs'?resourceCategory:$('media').value;
+ const media=view==='labs'?'lab':$('media').value;
  const tag=$('topic').value, level=$('level').value, type=$('type').value, progress=$('progress').value;
  if(tag&&!r.topics.includes(tag) || level&&r.level!==Number(level) || media&&!mediaTests[media](r) || type&&type!==r.type)return false;
  if(progress && !(progress==='book'?state.book[r.id]:progress==='new'?!p:progress===p))return false;
@@ -290,9 +284,6 @@ function match(r){
  return query.split(/\s+/).filter(Boolean).every(w=>r.search.includes(w));
 }
 function browse(){
- if(view==='labs')$('resourceCategories').querySelectorAll('[data-resource-category]').forEach(b=>{
-  b.setAttribute('aria-pressed',String(b.dataset.resourceCategory===resourceCategory));
- });
  const results=records.filter(match);
  const total=Math.max(1,Math.ceil(results.length/perPage)); page=Math.min(page,total);
  $('resultCount').textContent=num(results.length)+'개';
@@ -312,7 +303,6 @@ function viewTo(next,keepPage=false){
  $('account').hidden=view!=='account';$('admin').hidden=view!=='admin';$('profile').hidden=view!=='profile';
  $('walkthrough').hidden=view!=='walkthrough';
  $('browse').hidden=['journey','news','club','account','admin','profile','walkthrough'].includes(view);
- $('resourceCategories').hidden=view!=='labs';
  $('mediaFilter').hidden=view==='labs';
  $('browseTools').classList.toggle('resource-tools',view==='labs');
  if(view==='journey')renderPath();
@@ -332,8 +322,8 @@ function viewTo(next,keepPage=false){
   if(view==='admin')void renderAdmin();
  }
  else{
-  $('browseTitle').textContent={library:'비디오 라이브러리',labs:'핸즈온·자료',saved:'내 학습'}[view];
-  $('browseHint').textContent={library:'전체 공식 세션을 검색하거나 자료 필터에서 다시보기만 모아 보세요.',labs:'세션 상세에서 발표 자료와 실습 링크를 열 수 있습니다.',saved:'북마크한 세션과 학습 중·완료 세션이 표시됩니다.'}[view];
+  $('browseTitle').textContent={library:'비디오 라이브러리',labs:'핸즈온',saved:'내 학습'}[view];
+  $('browseHint').textContent={library:'전체 공식 세션을 검색하거나 자료 필터에서 다시보기만 모아 보세요.',labs:'세션 상세에서 한국어 따라하기를 시작하세요.',saved:'북마크한 세션과 학습 중·완료 세션이 표시됩니다.'}[view];
   browse();
  }
 }
@@ -376,7 +366,7 @@ function renderPath(){
  $('pathContent').innerHTML='<div class="panel"><h3>'+escape(selectedPath)+(mode==='top'?' 추천 Top 20':'')+'</h3><p class="mute">'+escape(hint)+'</p><div class="journey-progress">'+progressBar('이 경로의 진도',[...rows,...labs],state.progress)+'</div>'+action+'</div>'+steps(rows)+(labs.length?'<h3>따라 하기</h3>'+steps(labs):'');
 }
 function renderDetail(r){
- const guide=Object.hasOwn(walkthroughs,r.code)?'<button class="btn accent" id="openWalkthrough">따라하기</button>':'';
+ const guide=hasWalkthrough(r)?'<button class="btn accent" id="openWalkthrough">따라하기</button>':'';
  const video=[['official',r.player,'공식 다시보기'],['youtube',r.youtube,'YouTube에서 보기'],['extra',r.extraYoutube,'추가 YouTube 영상']]
   .filter(([,url])=>url).map(([kind,url,label])=>kind==='official'||canEmbedYouTube
    ?button('play',kind,label,playback===kind)
@@ -467,7 +457,7 @@ function playVideo(r,kind,scrollToPlayer=true,trackOfficial=true){
  document.querySelectorAll('[data-play]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.play===kind)));
  if(scrollToPlayer&&window.matchMedia('(max-width:800px)').matches)$('player').scrollIntoView({block:'start'});
 }
-for(const r of records)r.search=canonical([r.title,r.code,r.description,r.speakers,...r.topics,...r.tags,...r.resources.map(x=>x.label)].join(' '));
+for(const r of records)r.search=canonical([r.title,r.code,r.description,r.speakers,...r.topics,...r.tags,...r.resources.filter(x=>x.type!=='발표 자료').map(x=>x.label)].join(' '));
 for(const [id,items,label] of [['topic',[...new Set(records.flatMap(r=>r.topics))].sort(),'모든 주제'],['type',[...new Set(records.map(r=>r.type))].sort(),'모든 유형']]){
  $(id).add(new Option(label,''));
  for(const item of items)$(id).add(new Option(id==='type'?(types[item]||item):item,item));
@@ -499,7 +489,6 @@ document.addEventListener('click',event=>{
   clearFilters();viewTo(d.view);
  }
  if(b.id==='openWalkthrough')openWalkthrough();
- if(d.resourceCategory){resourceCategory=d.resourceCategory;page=1;browse();}
  if(d.mode){mode=d.mode;renderPath();document.querySelector('[data-mode="'+mode+'"]').focus();}
  if(d.path){selectedPath=d.path;renderPath();}
  if(d.filtertopic){clearFilters();$('topic').value=d.filtertopic;viewTo('library');}
@@ -1271,7 +1260,7 @@ window.addEventListener('popstate',()=>{
  else if(view==='walkthrough')returnToWalkthroughSession();
 });
 
-$('counts').textContent='세션 '+num(records.length)+'개  ·  다시보기 '+num(records.filter(hasVideo).length)+'개  ·  PPT '+num(records.filter(mediaTests.slides).length)+'개  ·  디지털 랩 '+num(records.filter(r=>r.type==='Digital Lab').length)+'개';
+$('counts').textContent='세션 '+num(records.length)+'개  ·  다시보기 '+num(records.filter(hasVideo).length)+'개  ·  따라하기 '+num(records.filter(hasWalkthrough).length)+'개';
 updateCounts();if(walkthroughCodeFromHash())openWalkthrough(walkthroughCodeFromHash());
 else viewTo(location.hash==='#club'?'club':'library');
 if(cloudEnabled)void startCloudLearning();
