@@ -74,6 +74,11 @@ progress::-moz-progress-bar{background:var(--lime)}
 .account-table{overflow:auto;margin:14px 0}
 .account-table table{border-collapse:collapse;width:100%;white-space:nowrap}
 .account-table th,.account-table td{padding:9px;border-bottom:1px solid var(--line);text-align:left}
+.admin-toggle{border:0;background:none;color:var(--lime);font:inherit;text-align:left;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
+.admin-learner-detail{white-space:normal;background:var(--bg)}
+.admin-learner-detail>div{max-width:min(100%,calc(100vw - 76px));padding:8px}
+.admin-session-list{margin:8px 0;padding:0;list-style:none}
+.admin-session-list li{display:flex;gap:6px 12px;justify-content:space-between;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 #syncNotice{position:fixed;z-index:2;bottom:12px;right:12px;max-width:min(420px,calc(100vw - 24px));padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
 </style>
 </head>
@@ -338,9 +343,9 @@ function renderSources(){
 const getPath=ids=>ids.split(/\s+/).map(code=>byCode.get(code)).filter(Boolean);
 const journeyItems=[...Object.values(levelPaths).flatMap(path=>getPath(path[1])),
  ...Object.values(tracks).flatMap(([, ,ids,labIds,extraIds])=>getPath([ids,labIds,extraIds].join(' ')))];
-function progressBar(label,items){
+function progressBar(label,items,progress){
  const ids=[...new Set(items.map(item=>item.id))];
- const done=ids.filter(id=>state.progress[id]==='done').length;
+ const done=ids.filter(id=>progress[id]==='done').length;
  const percent=ids.length?Math.floor(done*100/ids.length):0;
  return '<div class="progress-label"><strong>'+escape(label)+'</strong><span>'+done+' / '+ids.length+'개 완료 · '+percent+'%</span></div><progress aria-label="'+escape(label)+'" value="'+done+'" max="'+Math.max(1,ids.length)+'"></progress>';
 }
@@ -349,7 +354,7 @@ function steps(rows){
  return '<ol class="steps">'+rows.map(r=>'<li><div class="pills">'+tags(r)+'</div><h3>'+escape(r.title)+'</h3><p>'+escape(r.description.length>155?r.description.slice(0,155)+'…':r.description)+'</p><div class="actions">'+openButton(r)+bookButton(r)+'</div></li>').join('')+'</ol>';
 }
 function renderPath(){
- $('journeyProgress').innerHTML=progressBar('러닝 저니 전체 진도',journeyItems)+'<div class="small mute">모든 추천 경로의 세션과 실습 기준 · 중복 항목은 한 번만 계산</div>';
+ $('journeyProgress').innerHTML=progressBar('러닝 저니 전체 진도',journeyItems,state.progress)+'<div class="small mute">모든 추천 경로의 세션과 실습 기준 · 중복 항목은 한 번만 계산</div>';
  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(mode===b.dataset.mode)));
  const choices=mode==='level'?levelPaths:tracks;
  if(!Object.hasOwn(choices,selectedPath)) selectedPath=Object.keys(choices)[0];
@@ -368,7 +373,7 @@ function renderPath(){
     +(docs.length?'<details><summary>공식 문서와 학습 경로 '+docs.length+'개</summary><div class="resource-list">'+docs.map(x=>ext(x.url,x.label)).join('')+'</div></details>':'');
   }
  }
- $('pathContent').innerHTML='<div class="panel"><h3>'+escape(selectedPath)+(mode==='top'?' 추천 Top 20':'')+'</h3><p class="mute">'+escape(hint)+'</p><div class="journey-progress">'+progressBar('이 경로의 진도',[...rows,...labs])+'</div>'+action+'</div>'+steps(rows)+(labs.length?'<h3>따라 하기</h3>'+steps(labs):'');
+ $('pathContent').innerHTML='<div class="panel"><h3>'+escape(selectedPath)+(mode==='top'?' 추천 Top 20':'')+'</h3><p class="mute">'+escape(hint)+'</p><div class="journey-progress">'+progressBar('이 경로의 진도',[...rows,...labs],state.progress)+'</div>'+action+'</div>'+steps(rows)+(labs.length?'<h3>따라 하기</h3>'+steps(labs):'');
 }
 function renderDetail(r){
  const guide=Object.hasOwn(walkthroughs,r.code)?'<button class="btn accent" id="openWalkthrough">따라하기</button>':'';
@@ -708,6 +713,76 @@ async function runAuthAction(form,action,message){
  finally{buttons.forEach(b=>{b.disabled=false;});}
 }
 
+function learnerDetailMarkup(rows,date){
+ const progress=Object.fromEntries(rows.map(row=>[row.session_id,row.status]));
+ const watched=rows.filter(row=>row.status==='done'||row.status==='started');
+ const bookmarks=rows.filter(row=>row.bookmarked&&!row.status);
+ const list=entries=>'<ul class="admin-session-list">'+entries.map(row=>{
+  const record=byId.get(row.session_id);
+  const title=record?[record.code,record.title].filter(Boolean).join(' · '):row.session_id;
+  const labels=[row.status==='done'?'완료':row.status==='started'?'학습 중':'',row.bookmarked?'북마크':''].filter(Boolean);
+  if(row.updated_at)labels.push(date.format(new Date(row.updated_at)));
+  return '<li><strong>'+escape(title)+'</strong><span class="small mute">'+escape(labels.join(' · '))+'</span></li>';
+ }).join('')+'</ul>';
+ return progressBar('러닝 저니 전체 진도',journeyItems,progress)
+  +'<h3>수강 기록</h3>'+(watched.length?list(watched):'<p class="small mute">수강 기록이 없습니다.</p>')
+  +(bookmarks.length?'<details><summary>북마크만 한 세션 '+num(bookmarks.length)+'개</summary>'+list(bookmarks)+'</details>':'');
+}
+
+function adminLearnerRows(row,index,date,revision){
+ const summary=document.createElement('tr');
+ const detail=document.createElement('tr');
+ detail.hidden=true;
+ detail.id='admin-learner-'+index;
+ const cell=detail.insertCell();
+ cell.colSpan=6;
+ cell.className='admin-learner-detail';
+ const panel=document.createElement('div');
+ panel.setAttribute('role','region');
+ panel.setAttribute('aria-label',row.email+' 학습 상세');
+ cell.append(panel);
+ const toggles=[];
+ let request=0;
+ async function toggle(){
+  const expanded=detail.hidden;
+  const current=++request;
+  detail.hidden=!expanded;
+  toggles.forEach(button=>button.setAttribute('aria-expanded',String(expanded)));
+  if(!expanded){panel.replaceChildren();return;}
+  const message=document.createElement('p');
+  message.setAttribute('role','status');
+  message.textContent='수강 기록을 불러오는 중입니다…';
+  panel.replaceChildren(message);
+  const stillOpen=()=>current===request&&revision===reportRevision&&view==='admin'&&isAdmin;
+  try{
+   const result=await cloud.rpc('ignite_admin_learner_detail',{p_email:row.email});
+   if(!stillOpen())return;
+   if(result.error)throw result.error;
+   panel.innerHTML=learnerDetailMarkup(result.data,date);
+  }catch{
+   if(stillOpen())message.textContent='수강 기록을 불러오지 못했습니다. 상세를 닫았다가 다시 열어 주세요.';
+  }
+ }
+ const values=[row.email,date.format(new Date(row.registered_at)),num(row.in_progress),
+  num(row.completed),num(row.bookmarks),row.last_activity?date.format(new Date(row.last_activity)):'—'];
+ const labels=['학습 상세 열기','','학습 중','완료','북마크'];
+ values.forEach((value,column)=>{
+  const td=summary.insertCell();
+  if(!labels[column]){td.textContent=value;return;}
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='admin-toggle';
+  button.textContent=value;
+  button.setAttribute('aria-label',column===0?row.email+' '+labels[column]:row.email+' '+labels[column]+' '+value+'개, 학습 상세');
+  button.setAttribute('aria-controls',detail.id);
+  button.setAttribute('aria-expanded','false');
+  button.onclick=()=>void toggle();
+  td.append(button);
+  toggles.push(button);
+ });
+ return [summary,detail];
+}
+
 async function renderAdmin(){
  if(!isAdmin)return;
  const revision=++reportRevision;
@@ -718,13 +793,7 @@ async function renderAdmin(){
   const data=await fetchAdminReport(reportSearch,reportPage*reportPageSize);
   if(revision!==reportRevision||view!=='admin'||!isAdmin)return;
   const date=new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short',timeZone:reportTimeZone});
-  $('adminRows').replaceChildren(...data.map(row=>{
-   const tr=document.createElement('tr');
-   const values=[row.email,date.format(new Date(row.registered_at)),row.in_progress,
-    row.completed,row.bookmarks,row.last_activity?date.format(new Date(row.last_activity)):'—'];
-   for(const value of values)tr.insertCell().textContent=value;
-   return tr;
-  }));
+  $('adminRows').replaceChildren(...data.flatMap((row,index)=>adminLearnerRows(row,index,date,revision)));
   const total=Number(data[0]?.total||0);
   $('adminMessage').textContent=data.length?'인증된 사용자 '+num(total)+'명':'해당하는 사용자가 없습니다.';
   $('adminTable').hidden=!data.length;
