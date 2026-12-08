@@ -164,7 +164,16 @@ progress::-moz-progress-bar{background:var(--lime)}
 <button class="btn lesson-return" id="lessonBack">목록으로 돌아가기</button>
 <div class="lesson-grid">
  <aside class="panel lesson-sidebar" id="detailBody"></aside>
- <div class="panel lesson-stage"><h3>영상 플레이어</h3><div class="lesson-player" id="player"></div><p class="small mute playback-note" id="playerNote" aria-live="polite"></p><div class="small mute" id="watchNote" hidden></div></div>
+ <div class="panel lesson-stage">
+  <h3>영상 플레이어</h3>
+  <div class="lesson-player" id="player"></div>
+  <p class="small mute playback-note" id="playerNote" aria-live="polite"></p>
+  <div class="small mute" id="watchNote" hidden></div>
+  <div class="small watch-highlight playback-note" id="youtubeLanguageNote" hidden>
+   <div>한국어 자막이 안 보이면 YouTube 설정(⚙) → 자막 → 한국어를 선택하세요. 한국어가 목록에 없으면 자동 번역 → 한국어를 선택하세요.</div>
+   <div>한국어 더빙이 제공되는 영상은 YouTube 설정(⚙) → 오디오 트랙 → 한국어를 선택하세요.</div>
+  </div>
+ </div>
 </div>
 </section>
 <section id="walkthrough" hidden aria-labelledby="walkthroughTitle">
@@ -393,10 +402,11 @@ function showDetail(r,trigger){
  $('browse').hidden=true;$('journey').hidden=true;$('news').hidden=true;$('account').hidden=true;$('admin').hidden=true;$('profile').hidden=true;$('hero').hidden=true;$('detail').hidden=false;
  $('lessonBack').textContent=view==='journey'?'러닝 저니로 돌아가기':'목록으로 돌아가기';
  renderDetail(r);
+ const hasYouTube=Boolean(r.youtube||r.extraYoutube);
+ $('youtubeLanguageNote').hidden=canEmbedYouTube||!hasYouTube;
  if(r.player){
   playVideo(r,'official',false);
  }else{
-  const hasYouTube=r.youtube||r.extraYoutube;
   $('player').innerHTML='<p class="lesson-placeholder">'+(hasYouTube
    ?(canEmbedYouTube?'재생할 영상을 선택하세요.':'YouTube에서 이 세션을 시청할 수 있습니다.')
    :'이 세션의 다시보기 링크가 없습니다. 세션 자료를 확인해 주세요.')+'</p>';
@@ -412,15 +422,17 @@ function playVideo(r,kind,scrollToPlayer=true,trackOfficial=true){
  if(kind!=='official'){
   const id=new URL(original).searchParams.get('v');
   if(!/^[\w-]{11}$/.test(id||''))return;
-  src='https://www.youtube.com/embed/'+id+'?autoplay=1&playsinline=1';
+  const params=new URLSearchParams({autoplay:'1',playsinline:'1',hl:'ko',cc_lang_pref:'ko',cc_load_policy:'1'});
   if(learner){
-   const params=new URLSearchParams({enablejsapi:'1',origin:location.origin});
+   params.set('enablejsapi','1');
+   params.set('origin',location.origin);
    const seconds=positionFor(r.id,kind);
    if(seconds)params.set('start',String(seconds));
-   src+='&'+params;
   }
+  src='https://www.youtube.com/embed/'+id+'?'+params;
  }
  playback=kind;
+ $('youtubeLanguageNote').hidden=kind==='official'&&(canEmbedYouTube||!(r.youtube||r.extraYoutube));
  const canTrackOfficial=kind==='official'&&learner&&r.officialStream&&trackOfficial;
  if(canTrackOfficial){
   const video=document.createElement('video');
