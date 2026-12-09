@@ -60,6 +60,8 @@
 .feature-group .feature-state{margin:0}
 .feature-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .feature-actions select{min-width:86px;padding:5px;background:#0d1421;border:1px solid var(--line);border-radius:6px}
+.feature-author{display:block;margin-top:4px;overflow-wrap:anywhere}
+.admin-request-body{white-space:pre-wrap}
 #adminSections{margin:8px 0 16px}
 .playlist-dialog{width:min(470px,calc(100vw - 22px))}
 .playlist-dialog form{display:grid;gap:7px;margin-top:12px}
@@ -179,7 +181,7 @@ progress::-moz-progress-bar{background:var(--lime)}
  <p id="adminMessage" class="small mute" role="status"></p>
  <p id="adminExportMessage" class="small mute" role="status" hidden></p>
  <div class="account-table" id="adminTable" hidden>
-  <table><thead><tr><th scope="col">이메일</th><th scope="col">등록일</th><th scope="col">학습 중</th><th scope="col">완료</th><th scope="col">북마크</th><th scope="col">최근 활동</th></tr></thead><tbody id="adminRows"></tbody></table>
+  <table><thead><tr><th scope="col">이메일</th><th scope="col">등록일</th><th scope="col">학습 중</th><th scope="col">완료</th><th scope="col">북마크</th><th scope="col">기능 요청</th><th scope="col">최근 활동</th></tr></thead><tbody id="adminRows"></tbody></table>
  </div>
  <div class="pager" id="adminPager" hidden><button class="btn" id="adminPrev">이전</button><span id="adminPage"></span><button class="btn" id="adminNext">다음</button></div>
  </div>
@@ -870,13 +872,69 @@ function learnerDetailMarkup(rows,date){
   +(bookmarks.length?'<details><summary>북마크만 한 세션 '+num(bookmarks.length)+'개</summary>'+list(bookmarks)+'</details>':'');
 }
 
+function adminFeatureHistory(row,index,date,revision){
+ const detail=document.createElement('tr');
+ detail.id='admin-requests-'+index;
+ detail.hidden=true;
+ const cell=detail.insertCell();
+ cell.colSpan=7;
+ cell.className='admin-learner-detail';
+ const panel=document.createElement('div');
+ panel.setAttribute('role','region');
+ panel.setAttribute('aria-label',row.email+' 기능 요청 내역');
+ cell.append(panel);
+ const button=document.createElement('button');
+ button.type='button';button.className='admin-toggle';
+ button.textContent=num(Number(row.feature_requests));
+ button.setAttribute('aria-label',row.email+' 기능 요청 '+button.textContent+'개, 요청 내역');
+ button.setAttribute('aria-controls',detail.id);
+ button.setAttribute('aria-expanded','false');
+ let request=0;
+ async function load(page){
+  const current=++request;
+  const message=document.createElement('p');
+  message.setAttribute('role','status');
+  message.textContent='기능 요청 내역을 불러오는 중입니다…';
+  panel.replaceChildren(message);
+  const stillOpen=()=>!detail.hidden&&current===request&&revision===reportRevision&&view==='admin'&&isAdmin;
+  try{
+   const {data,error}=await cloud.rpc('ignite_admin_member_requests',{p_email:row.email,p_offset:page*requestsPerPage});
+   if(!stillOpen())return;
+   if(error)throw error;
+   panel.innerHTML='<h3>기능 요청 내역</h3>'+(data.length?'<ul class="admin-session-list">'+data.map(item=>
+    '<li><span class="admin-request-body">'+escape(item.body)+'</span><span class="small mute">'
+    +escape([featureStatuses[item.status],num(Number(item.votes))+'표',date.format(new Date(item.created_at))].join(' · '))+'</span></li>'
+   ).join('')+'</ul>':'<p class="small mute">등록한 기능 요청이 없습니다.</p>');
+   const total=Number(data[0]?.total||0);
+   if(total>requestsPerPage){
+    const pager=document.createElement('div');
+    pager.className='pager';
+    pager.innerHTML='<button type="button" class="btn">이전</button><span>'+(page+1)+' / '+Math.ceil(total/requestsPerPage)+'</span><button type="button" class="btn">다음</button>';
+    const [previous,next]=pager.querySelectorAll('button');
+    previous.disabled=page===0;next.disabled=(page+1)*requestsPerPage>=total;
+    previous.onclick=()=>void load(page-1);next.onclick=()=>void load(page+1);
+    panel.append(pager);
+   }
+  }catch{
+   if(stillOpen())message.textContent='기능 요청 내역을 불러오지 못했습니다. 닫았다가 다시 열어 주세요.';
+  }
+ }
+ button.onclick=()=>{
+  detail.hidden=!detail.hidden;
+  button.setAttribute('aria-expanded',String(!detail.hidden));
+  if(detail.hidden){++request;panel.replaceChildren();}
+  else void load(0);
+ };
+ return {button,detail};
+}
+
 function adminLearnerRows(row,index,date,revision){
  const summary=document.createElement('tr');
  const detail=document.createElement('tr');
  detail.hidden=true;
  detail.id='admin-learner-'+index;
  const cell=detail.insertCell();
- cell.colSpan=6;
+ cell.colSpan=7;
  cell.className='admin-learner-detail';
  const panel=document.createElement('div');
  panel.setAttribute('role','region');
@@ -904,11 +962,13 @@ function adminLearnerRows(row,index,date,revision){
    if(stillOpen())message.textContent='수강 기록을 불러오지 못했습니다. 상세를 닫았다가 다시 열어 주세요.';
   }
  }
+ const feature=adminFeatureHistory(row,index,date,revision);
  const values=[row.email,date.format(new Date(row.registered_at)),num(row.in_progress),
-  num(row.completed),num(row.bookmarks),row.last_activity?date.format(new Date(row.last_activity)):'—'];
+  num(row.completed),num(row.bookmarks),null,row.last_activity?date.format(new Date(row.last_activity)):'—'];
  const labels=['학습 상세 열기','','학습 중','완료','북마크'];
  values.forEach((value,column)=>{
   const td=summary.insertCell();
+  if(value===null){td.append(feature.button);return;}
   if(!labels[column]){td.textContent=value;return;}
   const button=document.createElement('button');
   button.type='button';
@@ -921,7 +981,7 @@ function adminLearnerRows(row,index,date,revision){
   td.append(button);
   toggles.push(button);
  });
- return [summary,detail];
+ return [summary,detail,feature.detail];
 }
 
 async function renderAdmin(){
@@ -949,7 +1009,7 @@ async function renderAdmin(){
 }
 
 async function fetchAdminReport(search,offset){
- const {data,error}=await cloud.rpc('ignite_admin_report',{p_search:search,p_offset:offset});
+ const {data,error}=await cloud.rpc('ignite_admin_report_with_requests',{p_search:search,p_offset:offset});
  if(error)throw error;
  return data;
 }
@@ -982,9 +1042,9 @@ async function exportAdminReport(){
   if(rows.length!==total||new Set(rows.map(row=>row.email)).size!==total)throw new Error('Incomplete report');
   const date=new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeStyle:'medium',timeZone:reportTimeZone});
   const formatDate=value=>value?date.format(new Date(value)):'';
-  const lines=[['이메일','등록일 (한국시간)','학습 중','완료','북마크','최근 활동 (한국시간)'],
+  const lines=[['이메일','등록일 (한국시간)','학습 중','완료','북마크','기능 요청','최근 활동 (한국시간)'],
    ...rows.map(row=>[row.email,formatDate(row.registered_at),Number(row.in_progress),
-    Number(row.completed),Number(row.bookmarks),formatDate(row.last_activity)])];
+    Number(row.completed),Number(row.bookmarks),Number(row.feature_requests),formatDate(row.last_activity)])];
   const csv='\uFEFF'+lines.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   const download=document.createElement('a');
@@ -1751,7 +1811,8 @@ function renderFeatureGroups(board){
     :'<button type="button" class="btn feature-vote" data-feature-vote="'+id+'" aria-pressed="'+item.voted
      +'" aria-describedby="'+descriptionId+'" aria-label="'+(item.voted?'투표 취소':'투표')+' ('+votes+'표)"'+attrs
      +'><span aria-hidden="true">▲</span><span>투표 '+votes+'</span></button>';
-   return '<li><p id="'+descriptionId+'">'+escape(item.body)+'</p>'+control+'</li>';
+   const author=board.admin&&item.author_email?'<span class="small mute feature-author">요청자 · '+escape(item.author_email)+'</span>':'';
+   return '<li><div><p id="'+descriptionId+'">'+escape(item.body)+'</p>'+author+'</div>'+control+'</li>';
   }).join('');
   list.hidden=!rows.length;
   const pager=panel.querySelector('.pager');
@@ -1774,7 +1835,8 @@ async function loadFeatureGroup(board,group){
  try{
   let result;
   do{
-   result=await cloud.rpc('ignite_feature_status_board',{p_status:group.status,p_offset:group.page*requestsPerPage});
+   result=await cloud.rpc(board.admin?'ignite_admin_feature_board':'ignite_feature_status_board',
+    {p_status:group.status,p_offset:group.page*requestsPerPage});
    if(learner!==account||revision!==group.revision)return;
    if(result.error)throw result.error;
    if(result.data.length||!group.page)break;
