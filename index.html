@@ -42,6 +42,17 @@
 .playlist-sidebar button{width:100%;justify-content:flex-start;text-align:left;overflow-wrap:anywhere}
 .playlist-sidebar button[aria-current=page]{border-color:var(--lime);color:var(--lime)}
 .playlist-sidebar #playlistChoices{margin-top:0}
+.playlist-sidebar .feature-menu{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.feature-form label{display:grid;gap:6px}
+.feature-form textarea{width:100%;min-height:75px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:9px;background:#0d1421;color:var(--ink);font:inherit}
+.feature-form textarea:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.feature-form .actions{margin-top:8px}
+.feature-list{list-style:none;margin:10px 0;padding:0;display:grid;gap:9px}
+.feature-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.feature-list p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.feature-vote{min-width:76px;gap:6px;font-variant-numeric:tabular-nums}
+.feature-vote[aria-pressed=true]{color:var(--lime);border-color:var(--lime)}
+#featureStatus{margin:4px 0}
 .playlist-dialog{width:min(470px,calc(100vw - 22px))}
 .playlist-dialog form{display:grid;gap:7px;margin-top:12px}
 .playlist-dialog label{display:grid;gap:4px}
@@ -169,6 +180,7 @@ progress::-moz-progress-bar{background:var(--lime)}
  </nav>
  <p id="playlistSidebarStatus" class="small mute" role="status"></p>
  <button type="button" id="playlistRetry" class="btn" hidden>다시 불러오기</button>
+ <div class="feature-menu"><button type="button" id="featureMenu" class="btn" aria-controls="featureBoard">기능 추가 요청</button></div>
 </aside>
 <div>
 <div class="section-head"><div><h2 id="browseTitle">비디오 라이브러리</h2><div class="mute small" id="browseHint"></div></div><button class="btn" id="reset">필터 초기화</button></div>
@@ -178,6 +190,16 @@ progress::-moz-progress-bar{background:var(--lime)}
 <label id="mediaFilter">자료<select id="media"><option value="">모든 자료</option><option value="video">다시보기</option><option value="youtube">지정 YouTube 영상</option><option value="lab">핸즈온</option><option value="resources">추가 자료</option><option value="transcript">자막·대본</option></select></label>
 <label>학습 상태<select id="progress"><option value="">모든 상태</option><option value="book">북마크</option><option value="started">학습 중</option><option value="done">완료</option><option value="new">미학습</option></select></label>
 </div><div class="controls"><label class="small mute">세션 유형 <select id="type"></select></label><output id="resultCount" class="small mute" aria-live="polite"></output></div></div>
+<section id="featureBoard" aria-labelledby="browseTitle" hidden>
+ <form id="featureForm" class="panel feature-form">
+  <label>추가하고 싶은 기능<textarea id="featureText" maxlength="240" required placeholder="어떤 기능이 있으면 좋을지 간단히 적어 주세요."></textarea></label>
+  <div class="actions"><button type="submit" class="btn accent">요청 등록</button></div>
+ </form>
+ <div class="controls"><span class="small mute">득표순</span><button type="button" class="btn" id="featureRetry" hidden>요청 목록 다시 불러오기</button></div>
+ <p id="featureStatus" class="small mute" role="status"></p>
+ <ol class="feature-list" id="featureList"></ol>
+ <div class="pager" id="featurePager" hidden><button type="button" class="btn" id="featurePrev">이전</button><span id="featurePage"></span><button type="button" class="btn" id="featureNext">다음</button></div>
+</section>
 <div class="grid" id="results"></div><div class="pager" id="pager"><button class="btn" id="prev">이전</button><span id="pageText"></span><button class="btn" id="next">다음</button></div>
 </div>
 </section>
@@ -364,6 +386,10 @@ function match(r){
 }
 function browse(){
  const playlist=renderPlaylistSidebar();
+ const board=view==='saved'&&Boolean(learner)&&featureBoardOpen;
+ $('featureBoard').hidden=!board;
+ $('results').hidden=board;
+ if(board){$('pager').hidden=true;renderFeatureBoard();return;}
  const results=playlist?playlistVideos(playlist.id):records.filter(match);
  const total=Math.max(1,Math.ceil(results.length/perPage)); page=Math.min(page,total);
  $('resultCount').textContent=num(results.length)+'개';
@@ -406,7 +432,10 @@ function viewTo(next,keepPage=false){
   $('browseTitle').textContent={library:'비디오 라이브러리',labs:'핸즈온',saved:'내 학습'}[view];
   $('browseHint').textContent={library:'전체 공식 세션을 검색하거나 자료 필터에서 다시보기만 모아 보세요.',labs:'세션 상세에서 한국어 따라하기를 시작하세요.',saved:'북마크한 세션과 학습 중·완료 세션이 표시됩니다.'}[view];
   browse();
-  if(view==='saved'&&cloudEnabled)void refreshPlaylists();
+  if(view==='saved'&&cloudEnabled){
+   void refreshPlaylists();
+   if(featureBoardOpen)void refreshFeatureBoard();
+  }
  }
 }
 function renderSources(){
@@ -672,6 +701,7 @@ function clearCloudSession(){
  syncing=false;
  learner=null;
  clearPlaylists();
+ clearFeatureBoard();
  isAdmin=false;
  adminMenu.hidden=true;
  logoutButton.hidden=true;
@@ -1498,11 +1528,12 @@ function loadPlaylistItems(id){
 
 function renderPlaylistSidebar(){
  const show=view==='saved'&&cloudEnabled&&Boolean(learner);
- const playlist=show?playlists.find(item=>item.id===selectedPlaylist):null;
+ const board=show&&featureBoardOpen;
+ const playlist=show&&!board?playlists.find(item=>item.id===selectedPlaylist):null;
  $('playlistSidebar').hidden=!show;
  $('browse').classList.toggle('playlist-layout',show);
- $('catalogControls').hidden=Boolean(playlist);
- $('reset').hidden=Boolean(playlist);
+ $('catalogControls').hidden=board||Boolean(playlist);
+ $('reset').hidden=board||Boolean(playlist);
  if(!show)return null;
  const focused=document.activeElement?.dataset.playlistId;
  const choices=document.createDocumentFragment();
@@ -1515,13 +1546,14 @@ function renderPlaylistSidebar(){
  }
  $('playlistChoices').replaceChildren(choices);
  if(focused)[...$('playlistChoices').children].find(button=>button.dataset.playlistId===focused)?.focus({preventScroll:true});
- $('playlistHistory').setAttribute('aria-current',playlist?'false':'page');
+ $('playlistHistory').setAttribute('aria-current',playlist||board?'false':'page');
+ $('featureMenu').setAttribute('aria-current',board?'page':'false');
  $('playlistSidebarStatus').textContent=playlistsError?'재생목록을 불러오지 못했습니다.'
   :!playlistsLoaded?'재생목록을 불러오는 중입니다…':!playlists.length?'아직 만든 재생목록이 없습니다.':'';
  $('playlistSidebarStatus').hidden=!$('playlistSidebarStatus').textContent;
  $('playlistRetry').hidden=!playlistsError&&!(playlist&&playlistItemErrors.has(playlist.id));
- $('browseTitle').textContent=playlist?.name||'내 학습';
- $('browseHint').textContent=playlist?num(playlistVideos(playlist.id).length)+'개 영상'
+ $('browseTitle').textContent=board?'기능 추가 요청':playlist?.name||'내 학습';
+ $('browseHint').textContent=board?'요청은 로그인한 회원에게 공개됩니다. 필요하다고 생각하는 기능에 투표하세요.':playlist?num(playlistVideos(playlist.id).length)+'개 영상'
   :'북마크한 세션과 학습 중·완료 세션이 표시됩니다.';
  return playlist;
 }
@@ -1537,6 +1569,7 @@ function playlistEmptyMessage(id){
 }
 
 function showPlaylist(id){
+ featureBoardOpen=false;
  selectedPlaylist=id;
  page=1;
  browse();
@@ -1634,6 +1667,148 @@ $('playlistRetry').onclick=()=>{
  if(playlistsError)void refreshPlaylists();
  if(selectedPlaylist&&playlistItemErrors.has(selectedPlaylist))loadPlaylistItems(selectedPlaylist);
 };
+
+const requestsPerPage=25;
+let featureBoardOpen=false;
+let featurePage=0;
+let featureTotal=0;
+let featureRows=[];
+let featureRevision=0;
+let featureBusy=false;
+let featureLoading=false;
+let featureFailed=false;
+let featureMessage='';
+let featureDraft=null;
+
+function clearFeatureBoard(){
+ ++featureRevision;
+ featureBoardOpen=false;
+ featurePage=0;
+ featureTotal=0;
+ featureRows=[];
+ featureBusy=false;
+ featureLoading=false;
+ featureFailed=false;
+ featureMessage='';
+ featureDraft=null;
+ $('featureText').value='';
+ $('featureList').replaceChildren();
+}
+
+function renderFeatureBoard(){
+ $('featureForm').querySelector('button').disabled=featureBusy;
+ $('featureRetry').hidden=!featureFailed;
+ $('featureStatus').textContent=featureMessage||(featureLoading?'요청 목록을 불러오는 중입니다…'
+  :featureFailed?'요청 목록을 불러오지 못했습니다.':!featureRows.length?'아직 등록된 요청이 없습니다.':'');
+ $('featureList').innerHTML=featureRows.map(item=>{
+  const id=escape(item.id);
+  const votes=num(Number(item.votes));
+  return '<li><p id="feature-body-'+id+'">'+escape(item.body)+'</p>'
+   +'<button type="button" class="btn feature-vote" data-feature-vote="'+id+'" aria-pressed="'+item.voted
+   +'" aria-describedby="feature-body-'+id+'" aria-label="'+(item.voted?'투표 취소':'투표')+' ('+votes+'표)"'
+   +(featureBusy||featureLoading?' disabled':'')+'><span aria-hidden="true">▲</span><span>투표 '+votes+'</span></button></li>';
+ }).join('');
+ const totalPages=Math.max(1,Math.ceil(featureTotal/requestsPerPage));
+ $('featurePager').hidden=totalPages<=1;
+ $('featurePrev').disabled=featurePage===0||featureLoading||featureBusy;
+ $('featureNext').disabled=featurePage+1>=totalPages||featureLoading||featureBusy;
+ $('featurePage').textContent=(featurePage+1)+' / '+totalPages;
+}
+
+async function refreshFeatureBoard(){
+ if(!learner)return;
+ const account=learner;
+ const revision=++featureRevision;
+ featureLoading=true;
+ featureFailed=false;
+ renderFeatureBoard();
+ try{
+  let result=await cloud.rpc('ignite_feature_board',{p_offset:featurePage*requestsPerPage});
+  if(learner!==account||revision!==featureRevision)return;
+  if(result.error)throw result.error;
+  if(featurePage&&result.data.length===0){
+   featurePage=0;
+   result=await cloud.rpc('ignite_feature_board',{p_offset:0});
+   if(learner!==account||revision!==featureRevision)return;
+   if(result.error)throw result.error;
+  }
+  featureRows=result.data;
+  featureTotal=Number(featureRows[0]?.total||0);
+ }catch{
+  if(learner===account&&revision===featureRevision)featureFailed=true;
+ }finally{
+  if(learner===account&&revision===featureRevision){
+   featureLoading=false;
+   renderFeatureBoard();
+  }
+ }
+}
+
+async function saveFeatureChange(method,args,success,afterSave,focusId){
+ if(!learner||featureBusy)return;
+ const account=learner;
+ featureBusy=true;
+ featureMessage='';
+ renderFeatureBoard();
+ try{
+  const {error}=await cloud.rpc(method,{p_user:account.id,...args});
+  if(learner!==account)return;
+  if(error)throw error;
+  afterSave?.();
+  await refreshFeatureBoard();
+  if(learner===account)featureMessage=success+(featureFailed?' 목록은 새로 불러오지 못했습니다.':'');
+ }catch{
+  if(learner===account)featureMessage='저장하지 못했습니다. 다시 시도하세요.';
+ }finally{
+  if(learner===account){
+   featureBusy=false;
+   renderFeatureBoard();
+   if(focusId&&featureBoardOpen&&view==='saved'){
+    [...$('featureList').querySelectorAll('[data-feature-vote]')]
+     .find(button=>button.dataset.featureVote===focusId)?.focus({preventScroll:true});
+   }
+  }
+ }
+}
+
+$('featureMenu').onclick=()=>{
+ if(!learner)return;
+ featureBoardOpen=true;
+ selectedPlaylist='';
+ featurePage=0;
+ featureMessage='';
+ browse();
+ void refreshFeatureBoard();
+};
+$('featureForm').onsubmit=event=>{
+ event.preventDefault();
+ const field=$('featureText');
+ const body=field.value.trim();
+ if(!body){featureMessage='추가하고 싶은 기능을 입력해 주세요.';renderFeatureBoard();field.focus();return;}
+ if(featureDraft?.body!==body)featureDraft={id:crypto.randomUUID(),body};
+ void saveFeatureChange('ignite_add_feature_request',{p_id:featureDraft.id,p_body:body},'기능 요청을 등록했습니다.',()=>{
+  featureDraft=null;
+  if(field.value.trim()===body)field.value='';
+  featurePage=0;
+ });
+};
+$('featureList').onclick=event=>{
+ const id=event.target.closest('[data-feature-vote]')?.dataset.featureVote;
+ const item=featureRows.find(row=>row.id===id);
+ if(item)void saveFeatureChange('ignite_vote_feature',{p_id:id,p_vote:!item.voted},
+  item.voted?'투표를 취소했습니다.':'투표했습니다.',null,id);
+};
+$('featureRetry').onclick=()=>{
+ featureMessage='';
+ void refreshFeatureBoard();
+};
+for(const [button,delta] of [['featurePrev',-1],['featureNext',1]]){
+ $(button).onclick=()=>{
+  featurePage+=delta;
+  featureMessage='';
+  void refreshFeatureBoard();
+ };
+}
 
 $('counts').textContent='세션 '+num(records.length)+'개  ·  다시보기 '+num(records.filter(hasVideo).length)+'개  ·  따라하기 '+num(records.filter(hasWalkthrough).length)+'개';
 updateCounts();if(walkthroughCodeFromHash())openWalkthrough(walkthroughCodeFromHash());
