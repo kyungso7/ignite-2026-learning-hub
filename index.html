@@ -53,6 +53,14 @@
 .feature-vote{min-width:76px;gap:6px;font-variant-numeric:tabular-nums}
 .feature-vote[aria-pressed=true]{color:var(--lime);border-color:var(--lime)}
 #featureStatus{margin:4px 0}
+.feature-group{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:10px}
+.feature-group h3{margin:0 0 5px;font-size:1rem}
+.feature-group[data-status=in_progress] h3{color:#ffe0a0}
+.feature-group[data-status=completed] h3{color:var(--lime)}
+.feature-group .feature-state{margin:0}
+.feature-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.feature-actions select{min-width:86px;padding:5px;background:#0d1421;border:1px solid var(--line);border-radius:6px}
+#adminSections{margin:8px 0 16px}
 .playlist-dialog{width:min(470px,calc(100vw - 22px))}
 .playlist-dialog form{display:grid;gap:7px;margin-top:12px}
 .playlist-dialog label{display:grid;gap:4px}
@@ -158,6 +166,11 @@ progress::-moz-progress-bar{background:var(--lime)}
 </section>
 <section id="admin" class="panel account-panel" hidden aria-labelledby="adminTitle">
  <h2 id="adminTitle" tabindex="-1">학습 현황 관리</h2>
+ <nav class="controls" id="adminSections" aria-label="관리자 메뉴">
+  <button type="button" class="btn" data-admin-section="learning" aria-pressed="true">학습 현황</button>
+  <button type="button" class="btn" data-admin-section="features" aria-pressed="false">기능 추가 요청</button>
+ </nav>
+ <div id="adminLearning">
  <form id="adminSearch" class="account-form">
   <label>이메일 검색<input id="adminQuery" type="search" maxlength="254"></label>
   <button class="btn">검색</button>
@@ -169,6 +182,11 @@ progress::-moz-progress-bar{background:var(--lime)}
   <table><thead><tr><th scope="col">이메일</th><th scope="col">등록일</th><th scope="col">학습 중</th><th scope="col">완료</th><th scope="col">북마크</th><th scope="col">최근 활동</th></tr></thead><tbody id="adminRows"></tbody></table>
  </div>
  <div class="pager" id="adminPager" hidden><button class="btn" id="adminPrev">이전</button><span id="adminPage"></span><button class="btn" id="adminNext">다음</button></div>
+ </div>
+ <section id="adminFeatureBoard" aria-label="기능 요청 상태 관리" hidden>
+  <p id="adminFeatureStatus" class="small mute" role="status"></p>
+  <div id="adminFeatureGroups"></div>
+ </section>
 </section>
 <section id="browse">
 <aside id="playlistSidebar" class="panel playlist-sidebar" aria-labelledby="playlistSidebarTitle" hidden>
@@ -195,10 +213,9 @@ progress::-moz-progress-bar{background:var(--lime)}
   <label>추가하고 싶은 기능<textarea id="featureText" maxlength="240" required placeholder="어떤 기능이 있으면 좋을지 간단히 적어 주세요."></textarea></label>
   <div class="actions"><button type="submit" class="btn accent">요청 등록</button></div>
  </form>
- <div class="controls"><span class="small mute">득표순</span><button type="button" class="btn" id="featureRetry" hidden>요청 목록 다시 불러오기</button></div>
+ <p class="small mute">상태별 득표순</p>
  <p id="featureStatus" class="small mute" role="status"></p>
- <ol class="feature-list" id="featureList"></ol>
- <div class="pager" id="featurePager" hidden><button type="button" class="btn" id="featurePrev">이전</button><span id="featurePage"></span><button type="button" class="btn" id="featureNext">다음</button></div>
+ <div id="featureGroups"></div>
 </section>
 <div class="grid" id="results"></div><div class="pager" id="pager"><button class="btn" id="prev">이전</button><span id="pageText"></span><button class="btn" id="next">다음</button></div>
 </div>
@@ -426,7 +443,7 @@ function viewTo(next,keepPage=false){
  else if(view==='account'||view==='admin'||view==='profile'){
   window.scrollTo(0,0);
   $(view+'Title').focus({preventScroll:true});
-  if(view==='admin')void renderAdmin();
+  if(view==='admin')openAdminSection();
  }
  else{
   $('browseTitle').textContent={library:'비디오 라이브러리',labs:'핸즈온',saved:'내 학습'}[view];
@@ -1669,114 +1686,172 @@ $('playlistRetry').onclick=()=>{
 };
 
 const requestsPerPage=25;
+const featureStatuses={requested:'요청',in_progress:'개발중',completed:'완료'};
 let featureBoardOpen=false;
-let featurePage=0;
-let featureTotal=0;
-let featureRows=[];
-let featureRevision=0;
-let featureBusy=false;
-let featureLoading=false;
-let featureFailed=false;
-let featureMessage='';
+let adminSection='learning';
 let featureDraft=null;
 
+function makeFeatureBoard(admin){
+ const prefix=admin?'adminFeature':'feature';
+ const root=$(prefix+'Groups');
+ const message=$(prefix+'Status');
+ const groups=Object.fromEntries(Object.entries(featureStatuses).map(([status,label])=>{
+  const panel=document.createElement('section');
+  const headingId=prefix+'-'+status;
+  panel.className='feature-group';
+  panel.dataset.status=status;
+  panel.setAttribute('aria-labelledby',headingId);
+  panel.innerHTML='<h3 id="'+headingId+'">'+label+'</h3><p class="small mute feature-state" role="status"></p>'
+   +'<ol class="feature-list"></ol><button type="button" class="btn" data-feature-retry hidden>다시 불러오기</button>'
+   +'<div class="pager" hidden><button type="button" class="btn" data-feature-page="-1">이전</button>'
+   +'<span></span><button type="button" class="btn" data-feature-page="1">다음</button></div>';
+  root.append(panel);
+  return [status,{status,panel,rows:[],page:0,total:0,revision:0,loading:false,failed:false}];
+ }));
+ return {admin,root,message,groups,busy:false};
+}
+const memberFeatures=makeFeatureBoard(false);
+const adminFeatures=makeFeatureBoard(true);
+
 function clearFeatureBoard(){
- ++featureRevision;
  featureBoardOpen=false;
- featurePage=0;
- featureTotal=0;
- featureRows=[];
- featureBusy=false;
- featureLoading=false;
- featureFailed=false;
- featureMessage='';
+ adminSection='learning';
  featureDraft=null;
  $('featureText').value='';
- $('featureList').replaceChildren();
-}
-
-function renderFeatureBoard(){
- $('featureForm').querySelector('button').disabled=featureBusy;
- $('featureRetry').hidden=!featureFailed;
- $('featureStatus').textContent=featureMessage||(featureLoading?'요청 목록을 불러오는 중입니다…'
-  :featureFailed?'요청 목록을 불러오지 못했습니다.':!featureRows.length?'아직 등록된 요청이 없습니다.':'');
- $('featureList').innerHTML=featureRows.map(item=>{
-  const id=escape(item.id);
-  const votes=num(Number(item.votes));
-  return '<li><p id="feature-body-'+id+'">'+escape(item.body)+'</p>'
-   +'<button type="button" class="btn feature-vote" data-feature-vote="'+id+'" aria-pressed="'+item.voted
-   +'" aria-describedby="feature-body-'+id+'" aria-label="'+(item.voted?'투표 취소':'투표')+' ('+votes+'표)"'
-   +(featureBusy||featureLoading?' disabled':'')+'><span aria-hidden="true">▲</span><span>투표 '+votes+'</span></button></li>';
- }).join('');
- const totalPages=Math.max(1,Math.ceil(featureTotal/requestsPerPage));
- $('featurePager').hidden=totalPages<=1;
- $('featurePrev').disabled=featurePage===0||featureLoading||featureBusy;
- $('featureNext').disabled=featurePage+1>=totalPages||featureLoading||featureBusy;
- $('featurePage').textContent=(featurePage+1)+' / '+totalPages;
-}
-
-async function refreshFeatureBoard(){
- if(!learner)return;
- const account=learner;
- const revision=++featureRevision;
- featureLoading=true;
- featureFailed=false;
- renderFeatureBoard();
- try{
-  let result=await cloud.rpc('ignite_feature_board',{p_offset:featurePage*requestsPerPage});
-  if(learner!==account||revision!==featureRevision)return;
-  if(result.error)throw result.error;
-  if(featurePage&&result.data.length===0){
-   featurePage=0;
-   result=await cloud.rpc('ignite_feature_board',{p_offset:0});
-   if(learner!==account||revision!==featureRevision)return;
-   if(result.error)throw result.error;
+ for(const board of [memberFeatures,adminFeatures]){
+  board.busy=false;
+  board.message.textContent='';
+  for(const group of Object.values(board.groups)){
+   ++group.revision;
+   Object.assign(group,{rows:[],page:0,total:0,loading:false,failed:false});
   }
-  featureRows=result.data;
-  featureTotal=Number(featureRows[0]?.total||0);
- }catch{
-  if(learner===account&&revision===featureRevision)featureFailed=true;
- }finally{
-  if(learner===account&&revision===featureRevision){
-   featureLoading=false;
-   renderFeatureBoard();
-  }
+  renderFeatureGroups(board);
  }
 }
 
-async function saveFeatureChange(method,args,success,afterSave,focusId){
- if(!learner||featureBusy)return;
+function renderFeatureGroups(board){
+ if(!board.admin)$('featureForm').querySelector('button').disabled=board.busy;
+ for(const group of Object.values(board.groups)){
+  const {panel,rows,page,total,loading,failed,status}=group;
+  const disabled=board.busy||loading;
+  panel.querySelector('.feature-state').textContent=loading?'요청을 불러오는 중입니다…'
+   :failed?'요청을 불러오지 못했습니다.':!rows.length?'이 상태의 요청이 없습니다.':'';
+  panel.querySelector('[data-feature-retry]').hidden=!failed;
+  const list=panel.querySelector('ol');
+  list.innerHTML=rows.map(item=>{
+   const id=escape(item.id);
+   const descriptionId=panel.getAttribute('aria-labelledby')+'-'+id;
+   const votes=num(Number(item.votes));
+   const attrs=disabled?' disabled':'';
+   const control=board.admin
+    ?'<div class="feature-actions"><span class="small mute">'+votes+'표</span><select data-feature-status="'+id
+     +'" aria-label="상태 변경" aria-describedby="'+descriptionId+'"'+attrs+'>'
+     +Object.entries(featureStatuses).map(([key,label])=>'<option value="'+key+'"'+(key===status?' selected':'')+'>'+label+'</option>').join('')
+     +'</select></div>'
+    :'<button type="button" class="btn feature-vote" data-feature-vote="'+id+'" aria-pressed="'+item.voted
+     +'" aria-describedby="'+descriptionId+'" aria-label="'+(item.voted?'투표 취소':'투표')+' ('+votes+'표)"'+attrs
+     +'><span aria-hidden="true">▲</span><span>투표 '+votes+'</span></button>';
+   return '<li><p id="'+descriptionId+'">'+escape(item.body)+'</p>'+control+'</li>';
+  }).join('');
+  list.hidden=!rows.length;
+  const pager=panel.querySelector('.pager');
+  const totalPages=Math.max(1,Math.ceil(total/requestsPerPage));
+  pager.hidden=totalPages<=1;
+  pager.querySelector('[data-feature-page="-1"]').disabled=page===0||disabled;
+  pager.querySelector('[data-feature-page="1"]').disabled=page+1>=totalPages||disabled;
+  pager.querySelector('span').textContent=(page+1)+' / '+totalPages;
+ }
+}
+function renderFeatureBoard(){renderFeatureGroups(memberFeatures);}
+
+async function loadFeatureGroup(board,group){
+ if(!learner||(board.admin&&!isAdmin))return;
  const account=learner;
- featureBusy=true;
- featureMessage='';
- renderFeatureBoard();
+ const revision=++group.revision;
+ group.loading=true;
+ group.failed=false;
+ renderFeatureGroups(board);
  try{
-  const {error}=await cloud.rpc(method,{p_user:account.id,...args});
+  let result;
+  do{
+   result=await cloud.rpc('ignite_feature_status_board',{p_status:group.status,p_offset:group.page*requestsPerPage});
+   if(learner!==account||revision!==group.revision)return;
+   if(result.error)throw result.error;
+   if(result.data.length||!group.page)break;
+   group.page=0;
+  }while(true);
+  group.rows=result.data;
+  group.total=Number(group.rows[0]?.total||0);
+ }catch{
+  if(learner===account&&revision===group.revision)group.failed=true;
+ }finally{
+  if(learner===account&&revision===group.revision){
+   group.loading=false;
+   renderFeatureGroups(board);
+  }
+ }
+}
+function loadFeatureGroups(board,statuses=Object.keys(featureStatuses)){
+ return Promise.all([...new Set(statuses)].map(status=>loadFeatureGroup(board,board.groups[status])));
+}
+function refreshFeatureBoard(){return loadFeatureGroups(memberFeatures);}
+
+async function saveFeatureChange(board,method,args,statuses,success,afterSave,focusId){
+ if(!learner||board.busy||(board.admin&&!isAdmin))return;
+ const account=learner;
+ board.busy=true;
+ board.message.textContent='';
+ renderFeatureGroups(board);
+ try{
+  const {data,error}=await cloud.rpc(method,{p_user:account.id,...args});
   if(learner!==account)return;
   if(error)throw error;
+  if(data===false){
+   await loadFeatureGroups(board);
+   if(learner===account)board.message.textContent='다른 관리자가 먼저 상태를 변경했습니다. 최신 상태를 확인하세요.';
+   return;
+  }
   afterSave?.();
-  await refreshFeatureBoard();
-  if(learner===account)featureMessage=success+(featureFailed?' 목록은 새로 불러오지 못했습니다.':'');
+  await loadFeatureGroups(board,statuses);
+  if(learner===account){
+   board.message.textContent=success+(statuses.some(status=>board.groups[status].failed)?' 목록은 새로 불러오지 못했습니다.':'');
+  }
  }catch{
-  if(learner===account)featureMessage='저장하지 못했습니다. 다시 시도하세요.';
+  if(learner===account)board.message.textContent='저장하지 못했습니다. 다시 시도하세요.';
  }finally{
   if(learner===account){
-   featureBusy=false;
-   renderFeatureBoard();
-   if(focusId&&featureBoardOpen&&view==='saved'){
-    [...$('featureList').querySelectorAll('[data-feature-vote]')]
-     .find(button=>button.dataset.featureVote===focusId)?.focus({preventScroll:true});
+   board.busy=false;
+   renderFeatureGroups(board);
+   if(focusId){
+    [...board.root.querySelectorAll('[data-feature-vote],[data-feature-status]')]
+     .find(control=>(control.dataset.featureVote||control.dataset.featureStatus)===focusId)?.focus({preventScroll:true});
    }
   }
  }
 }
 
+function openAdminSection(section=adminSection){
+ if(!isAdmin)return;
+ adminSection=section;
+ const features=section==='features';
+ $('adminTitle').textContent=features?'기능 요청 관리':'학습 현황 관리';
+ $('adminLearning').hidden=features;
+ $('adminFeatureBoard').hidden=!features;
+ for(const button of $('adminSections').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.adminSection===section));
+ if(features)void loadFeatureGroups(adminFeatures);
+ else void renderAdmin();
+}
+
+$('adminSections').onclick=event=>{
+ const section=event.target.closest('[data-admin-section]')?.dataset.adminSection;
+ if(section&&section!==adminSection)openAdminSection(section);
+};
 $('featureMenu').onclick=()=>{
  if(!learner)return;
  featureBoardOpen=true;
  selectedPlaylist='';
- featurePage=0;
- featureMessage='';
+ memberFeatures.message.textContent='';
+ for(const group of Object.values(memberFeatures.groups))group.page=0;
  browse();
  void refreshFeatureBoard();
 };
@@ -1784,31 +1859,37 @@ $('featureForm').onsubmit=event=>{
  event.preventDefault();
  const field=$('featureText');
  const body=field.value.trim();
- if(!body){featureMessage='추가하고 싶은 기능을 입력해 주세요.';renderFeatureBoard();field.focus();return;}
+ if(!body){memberFeatures.message.textContent='추가하고 싶은 기능을 입력해 주세요.';field.focus();return;}
  if(featureDraft?.body!==body)featureDraft={id:crypto.randomUUID(),body};
- void saveFeatureChange('ignite_add_feature_request',{p_id:featureDraft.id,p_body:body},'기능 요청을 등록했습니다.',()=>{
+ void saveFeatureChange(memberFeatures,'ignite_add_feature_request',{p_id:featureDraft.id,p_body:body},['requested'],'기능 요청을 등록했습니다.',()=>{
   featureDraft=null;
   if(field.value.trim()===body)field.value='';
-  featurePage=0;
+  memberFeatures.groups.requested.page=0;
  });
 };
-$('featureList').onclick=event=>{
- const id=event.target.closest('[data-feature-vote]')?.dataset.featureVote;
- const item=featureRows.find(row=>row.id===id);
- if(item)void saveFeatureChange('ignite_vote_feature',{p_id:id,p_vote:!item.voted},
-  item.voted?'투표를 취소했습니다.':'투표했습니다.',null,id);
-};
-$('featureRetry').onclick=()=>{
- featureMessage='';
- void refreshFeatureBoard();
-};
-for(const [button,delta] of [['featurePrev',-1],['featureNext',1]]){
- $(button).onclick=()=>{
-  featurePage+=delta;
-  featureMessage='';
-  void refreshFeatureBoard();
+for(const board of [memberFeatures,adminFeatures]){
+ board.root.onclick=event=>{
+  const button=event.target.closest('button');
+  const group=board.groups[button?.closest('[data-status]')?.dataset.status];
+  if(!group||board.busy)return;
+  const action=button.dataset;
+  if(Object.hasOwn(action,'featureRetry'))void loadFeatureGroup(board,group);
+  if(action.featurePage){group.page+=Number(action.featurePage);void loadFeatureGroup(board,group);}
+  const item=group.rows.find(row=>row.id===action.featureVote);
+  if(item)void saveFeatureChange(board,'ignite_vote_feature',{p_id:item.id,p_vote:!item.voted},[group.status],
+   item.voted?'투표를 취소했습니다.':'투표했습니다.',null,item.id);
  };
 }
+adminFeatures.root.onchange=event=>{
+ const control=event.target.closest('[data-feature-status]');
+ const previous=control?.closest('[data-status]')?.dataset.status;
+ const status=control?.value;
+ if(previous&&status&&previous!==status){
+  void saveFeatureChange(adminFeatures,'ignite_set_feature_status',
+   {p_id:control.dataset.featureStatus,p_previous:previous,p_status:status},[previous,status],
+   '상태 변경을 저장했습니다. 현재 상태는 '+featureStatuses[status]+'입니다.',null,control.dataset.featureStatus);
+ }
+};
 
 $('counts').textContent='세션 '+num(records.length)+'개  ·  다시보기 '+num(records.filter(hasVideo).length)+'개  ·  따라하기 '+num(records.filter(hasWalkthrough).length)+'개';
 updateCounts();if(walkthroughCodeFromHash())openWalkthrough(walkthroughCodeFromHash());
