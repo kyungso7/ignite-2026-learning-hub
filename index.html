@@ -88,6 +88,17 @@
 .stats-days li{display:grid;grid-template-rows:22px 105px auto;gap:3px;text-align:center;font-size:.7rem}
 .stats-days .bar{display:flex;align-items:end;background:#202638;border-radius:4px;overflow:hidden}
 .stats-days .bar span{display:block;width:100%;background:var(--lime)}
+.stats-days .split span{flex:1;min-width:0}
+.stats-days .guests{background:#89b2ff}
+.stats-days .unknown{background:#76819a}
+.stats-legend{display:flex;flex-wrap:wrap;gap:8px 14px}
+.stats-legend span::before{content:'';display:inline-block;width:.65em;height:.65em;margin-right:4px;border-radius:2px;background:var(--lime)}
+.stats-legend span:nth-child(2)::before{background:#89b2ff}
+.stats-legend span:nth-child(3)::before{background:#76819a}
+.stats-breakdown{display:block;color:var(--mute);font-size:.78rem;overflow-wrap:anywhere}
+.stats-breakdown.inline{grid-column:1/-1}
+.stats-breakdown[hidden]{display:none}
+.stats-current-list{display:grid;gap:5px;margin:0;padding-left:18px;overflow-wrap:anywhere}
 @media(max-width:650px){.stats-charts{grid-template-columns:1fr}.stats-card{padding:10px}.stats-card strong{font-size:1.28rem}}
 .playlist-dialog{width:min(470px,calc(100vw - 22px))}
 .playlist-dialog form{display:grid;gap:7px;margin-top:12px}
@@ -220,19 +231,23 @@ progress::-moz-progress-bar{background:var(--lime)}
   <div class="controls">
    <label>기간 <select id="analyticsDays"><option value="7">최근 7일</option><option value="30" selected>최근 30일</option><option value="90">최근 90일</option></select></label>
    <button type="button" id="analyticsRefresh" class="btn">새로고침</button>
+   <button type="button" id="analyticsCsv" class="btn" disabled>통계 CSV 다운로드</button>
   </div>
   <p id="analyticsStatus" class="small mute" role="status"></p>
   <div id="analyticsContent" hidden>
    <div class="stats-summary">
-    <div class="stats-card">오늘 방문자<strong id="analyticsToday"></strong></div>
-    <div class="stats-card">현재 접속자<strong id="analyticsOnline"></strong></div>
-    <div class="stats-card">기간 내 조회수<strong id="analyticsViews"></strong></div>
+    <div class="stats-card">오늘 방문자<strong id="analyticsToday"></strong><span id="analyticsTodaySplit" class="stats-breakdown"></span></div>
+    <div class="stats-card">현재 접속자<strong id="analyticsOnline"></strong><span id="analyticsOnlineSplit" class="stats-breakdown"></span></div>
+    <div class="stats-card">기간 내 조회수<strong id="analyticsViews"></strong><span id="analyticsViewsSplit" class="stats-breakdown"></span></div>
    </div>
-   <p class="small mute">한국시간 기준입니다. 하루 동안 같은 브라우저는 한 명으로 집계합니다. 현재 접속자는 최근 2분간 활동한 브라우저입니다. 국가와 지역은 일별 방문을 기간 내 합산합니다.</p>
+   <p class="small mute">한국시간 기준입니다. 하루에 같은 브라우저는 전체 방문자에서 한 번만 집계합니다. 그날 로그인 전후에 모두 이용하면 로그인·비로그인 양쪽에 표시됩니다. 현재 접속자는 최근 2분간 활동한 브라우저입니다.</p>
    <div class="stats-charts">
-    <article class="stats-card wide"><h3>일일 방문자</h3><ol id="analyticsDaily" class="stats-days"></ol></article>
+    <article class="stats-card wide"><h3>일일 방문자</h3><div class="stats-legend small mute"><span>로그인</span><span>비로그인</span><span>구분 미수집</span></div><ol id="analyticsDaily" class="stats-days"></ol></article>
     <article class="stats-card"><h3>현재 접속 중인 페이지</h3><ol id="analyticsOnlinePages" class="stats-bars"></ol></article>
-    <article class="stats-card"><h3>페이지별 조회수</h3><ol id="analyticsPages" class="stats-bars"></ol></article>
+    <article class="stats-card"><h3>현재 로그인 회원</h3><ul id="analyticsMembers" class="stats-current-list"></ul></article>
+    <article class="stats-card wide"><h3>페이지별 조회수</h3><ol id="analyticsPages" class="stats-bars"></ol>
+     <div id="analyticsPagesPager" class="pager" hidden><button type="button" class="btn" id="analyticsPagesPrev">이전</button><span id="analyticsPagesIndex"></span><button type="button" class="btn" id="analyticsPagesNext">다음</button></div>
+    </article>
     <article class="stats-card"><h3>국가별 방문</h3><ol id="analyticsCountries" class="stats-bars"></ol></article>
     <article class="stats-card"><h3>지역별 방문 · 세계 권역</h3><ol id="analyticsRegions" class="stats-bars"></ol></article>
     <article id="analyticsLocalCard" class="stats-card wide" hidden><h3>국가 내 지역</h3><ol id="analyticsLocalRegions" class="stats-bars"></ol></article>
@@ -803,6 +818,7 @@ function clearCloudSession(){
  state={book:{},progress:{},last:''};
  if(['saved','admin','profile'].includes(view))viewTo('account');
  redrawLearning();
+ trackAnalyticsRoute();
 }
 
 async function loadCloudLearner(user){
@@ -838,6 +854,7 @@ async function loadCloudLearner(user){
  $('currentEmail').textContent=user.email;
  if(view==='account')viewTo('saved');
  redrawLearning();
+ trackAnalyticsRoute();
 }
 
 function storageForAuth(){
@@ -1231,6 +1248,9 @@ async function startCloudLearning(){
   }
  }catch{
   setAuthMessage('인증 서비스 또는 학습 기록을 불러오지 못했습니다. 연결을 확인하고 새로고침하세요.');
+ }finally{
+  analyticsAuthReady=true;
+  trackAnalyticsRoute();
  }
 }
 
@@ -2029,6 +2049,10 @@ let analyticsVisitor='';
 let lastAnalyticsRoute='';
 let analyticsRevision=0;
 let analyticsRouteScheduled=false;
+let analyticsAuthReady=false;
+let analyticsReport=null;
+let analyticsPagesPage=0;
+const analyticsPageSize=20;
 
 function analyticsRoute(){
  if(active){const code=byId.get(active)?.code;return code?'session:'+code:'session';}
@@ -2039,7 +2063,7 @@ function analyticsRoute(){
 }
 
 function sendAnalyticsVisit(){
- if(!cloudEnabled||!cloudConfig.url||!cloudConfig.key||document.hidden||analyticsOptOut())return;
+ if(!cloudEnabled||!analyticsAuthReady||!cloudConfig.url||!cloudConfig.key||document.hidden||analyticsOptOut())return;
  if(!analyticsVisitor){
   try{
    analyticsVisitor=localStorage.getItem('ignite-analytics-browser')||'';
@@ -2053,12 +2077,16 @@ function sendAnalyticsVisit(){
  if(!route)return;
  const changed=route!==lastAnalyticsRoute;
  lastAnalyticsRoute=route;
- void fetch(cloudConfig.url.replace(/\/$/,'')+'/rest/v1/rpc/ignite_track_visit',{
+ const payload={p_visitor:analyticsVisitor,p_page:route,p_view:changed};
+ const send=learner&&cloud?Promise.resolve(cloud.rpc('ignite_track_visit',payload)).then(result=>{
+  if(result.error)throw result.error;
+ }):fetch(cloudConfig.url.replace(/\/$/,'')+'/rest/v1/rpc/ignite_track_visit',{
   method:'POST',headers:{apikey:cloudConfig.key,'Content-Type':'application/json'},
-  body:JSON.stringify({p_visitor:analyticsVisitor,p_page:route,p_view:changed}),keepalive:true
+  body:JSON.stringify(payload),keepalive:true
  }).then(response=>{
   if(!response.ok)throw new Error('Visit not saved');
- }).catch(()=>{
+ });
+ void send.catch(()=>{
   if(changed&&lastAnalyticsRoute===route)lastAnalyticsRoute='';
  });
 }
@@ -2099,32 +2127,72 @@ function renderAnalyticsBars(id,rows,label){
   const name=escape(label(row));
   const count=Number(row.count);
   return '<li><span>'+name+'</span><strong class="small">'+num(count)+'</strong>'
-   +'<progress aria-label="'+name+'" value="'+count+'" max="'+max+'"></progress></li>';
+   +'<progress aria-label="'+name+'" value="'+count+'" max="'+max+'"></progress>'
+   +'<span class="stats-breakdown inline">'+analyticsBreakdown(row)+'</span></li>';
  }).join(''):'<li class="small mute">집계된 데이터가 없습니다.</li>';
+}
+
+function analyticsBreakdown(row={}){
+ return '로그인 '+num(Number(row.members||0))+' · 비로그인 '+num(Number(row.guests||0))
+  +(Number(row.unknown)?' · 구분 미수집 '+num(Number(row.unknown)):'');
+}
+
+function analyticsAggregate(rows){
+ return rows.reduce((sum,row)=>{
+  for(const key of ['count','members','guests','unknown'])sum[key]+=Number(row[key]||0);
+  return sum;
+ },{count:0,members:0,guests:0,unknown:0});
+}
+
+function analyticsWorldRegions(report){
+ const regions=new Map();
+ for(const row of report.countries){
+  const key=data.analyticsRegions[row.key]||'';
+  regions.set(key,analyticsAggregate([regions.get(key)||{},row]));
+ }
+ return [...regions].map(([key,totals])=>({key,...totals})).sort((a,b)=>b.count-a.count);
+}
+
+function renderAnalyticsPages(){
+ const rows=analyticsReport.report.pages;
+ const total=Math.max(1,Math.ceil(rows.length/analyticsPageSize));
+ analyticsPagesPage=Math.min(analyticsPagesPage,total-1);
+ const from=analyticsPagesPage*analyticsPageSize;
+ renderAnalyticsBars('analyticsPages',rows.slice(from,from+analyticsPageSize),row=>analyticsPageName(row.key));
+ $('analyticsPagesPager').hidden=total<=1;
+ $('analyticsPagesPrev').disabled=analyticsPagesPage===0;
+ $('analyticsPagesNext').disabled=analyticsPagesPage+1===total;
+ $('analyticsPagesIndex').textContent=(analyticsPagesPage+1)+' / '+total+' · 전체 '+num(rows.length)+'페이지';
 }
 
 function renderAnalytics(report){
  const series=report.daily.filter(row=>report.firstDay&&row.day>=report.firstDay);
  const limit=Math.max(1,...series.map(row=>Number(row.count)));
+ const splitLimit=Math.max(limit,...series.flatMap(row=>[Number(row.members||0),Number(row.guests||0),Number(row.unknown||0)]));
  $('analyticsToday').textContent=num(Number(report.daily.at(-1)?.count||0))+'명';
  $('analyticsOnline').textContent=num(Number(report.online))+'명';
  $('analyticsViews').textContent=num(Number(report.views))+'회';
- $('analyticsDaily').innerHTML=series.length?series.map(({day,count})=>{
+ $('analyticsTodaySplit').textContent=analyticsBreakdown(report.daily.at(-1));
+ $('analyticsOnlineSplit').textContent=analyticsBreakdown(report.onlineSplit);
+ $('analyticsViewsSplit').textContent=analyticsBreakdown(analyticsAggregate(report.pages));
+ $('analyticsDaily').innerHTML=series.length?series.map(row=>{
+  const {day,count}=row;
   const label=escape(day);
-  return '<li aria-label="'+label+' '+num(count)+'명"><span>'+num(count)+'</span>'
-   +'<div class="bar" aria-hidden="true"><span style="height:'+Math.round(count*100/limit)+'%"></span></div>'
+  const split=analyticsBreakdown(row);
+  const bars=['members','guests','unknown'].map(key=>'<span class="'+key+'" style="height:'+Math.round(Number(row[key]||0)*100/splitLimit)+'%"></span>').join('');
+  return '<li title="'+label+' · '+split+'" aria-label="'+label+' 전체 '+num(count)+'명 · '+split+'"><span>'+num(count)+'</span>'
+   +'<div class="bar split" aria-hidden="true">'+bars+'</div>'
    +'<time datetime="'+label+'">'+label.slice(5).replace('-','/')+'</time></li>';
  }).join(''):'<li class="small mute">데이터 없음</li>';
  renderAnalyticsBars('analyticsOnlinePages',report.onlinePages.slice(0,15),row=>analyticsPageName(row.key));
- renderAnalyticsBars('analyticsPages',report.pages,row=>analyticsPageName(row.key));
+ renderAnalyticsPages();
+ const clock=new Intl.DateTimeFormat('ko-KR',{timeStyle:'short',timeZone:'Asia/Seoul'});
+ const members=report.currentMembers||[];
+ $('analyticsMembers').innerHTML=members.length?members.map(item=>'<li><span>'+escape(item.email)
+  +'</span><span class="stats-breakdown">'+escape(analyticsPageName(item.page)+' · '+clock.format(new Date(item.last_seen)))+'</span></li>').join('')
+  :'<li class="small mute">현재 활동 중인 회원이 없습니다.</li>';
  renderAnalyticsBars('analyticsCountries',report.countries,row=>analyticsRegionName(row.key));
- const regions=new Map();
- for(const row of report.countries){
-  const key=data.analyticsRegions[row.key]||'';
-  regions.set(key,(regions.get(key)||0)+Number(row.count));
- }
- const regionRows=[...regions].map(([key,count])=>({key,count})).sort((a,b)=>b.count-a.count);
- renderAnalyticsBars('analyticsRegions',regionRows,row=>analyticsRegionName(row.key));
+ renderAnalyticsBars('analyticsRegions',analyticsWorldRegions(report),row=>analyticsRegionName(row.key));
  $('analyticsLocalCard').hidden=!report.regions.length;
  renderAnalyticsBars('analyticsLocalRegions',report.regions,row=>[analyticsRegionName(row.country),row.key].join(' · '));
  $('analyticsContent').hidden=false;
@@ -2135,20 +2203,27 @@ function clearAnalyticsDashboard(){
  $('analyticsContent').hidden=true;
  $('analyticsStatus').textContent='';
  $('analyticsRefresh').disabled=false;
+ $('analyticsCsv').disabled=true;
+ $('analyticsMembers').replaceChildren();
+ analyticsReport=null;
+ analyticsPagesPage=0;
 }
 
 async function refreshAnalytics(){
  if(!isAdmin||!cloud||view!=='admin'||adminSection!=='analytics')return;
  const revision=++analyticsRevision;
+ const days=Number($('analyticsDays').value);
  const account=learner;
  const current=()=>revision===analyticsRevision&&learner===account&&isAdmin&&view==='admin'&&adminSection==='analytics';
  $('analyticsRefresh').disabled=true;
  if($('analyticsContent').hidden)$('analyticsStatus').textContent='통계를 불러오는 중입니다…';
  try{
-  const result=await cloud.rpc('ignite_admin_analytics',{p_days:Number($('analyticsDays').value)});
+  const result=await cloud.rpc('ignite_admin_analytics',{p_days:days});
   if(!current())return;
   if(result.error)throw result.error;
+  analyticsReport={days,report:result.data};
   renderAnalytics(result.data);
+  $('analyticsCsv').disabled=false;
   $('analyticsStatus').textContent=result.data.firstDay?'집계 시작일 '+result.data.firstDay
    :'배포 이후 방문 기록이 쌓이면 그래프에 표시됩니다.';
  }catch{
@@ -2158,8 +2233,36 @@ async function refreshAnalytics(){
  }
 }
 
-$('analyticsDays').onchange=()=>void refreshAnalytics();
+function exportAnalytics(){
+ const snapshot=analyticsReport;
+ if(!isAdmin||!snapshot||snapshot.days!==Number($('analyticsDays').value))return;
+ const {report}=snapshot;
+ const from=report.daily[0].day,to=report.daily.at(-1).day;
+ const all=[['기간 시작','기간 종료','통계','항목','전체','로그인','비로그인','구분 미수집']];
+ const add=(name,rows,label)=>rows.forEach(row=>all.push([from,to,name,label(row),
+  ...['count','members','guests','unknown'].map(key=>Number(row[key]||0))]));
+ add('일일 방문',report.daily.filter(row=>report.firstDay&&row.day>=report.firstDay),row=>row.day);
+ add('국가별 방문',report.countries,row=>analyticsRegionName(row.key));
+ add('지역별 방문',analyticsWorldRegions(report),row=>analyticsRegionName(row.key));
+ add('국가 내 지역',report.regions,row=>analyticsRegionName(row.country)+' · '+row.key);
+ add('페이지 조회수',report.pages,row=>analyticsPageName(row.key));
+ const csv='\uFEFF'+all.map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
+ const href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ const link=document.createElement('a');
+ link.href=href;link.download='Ignite-2026-접속통계-'+from+'-'+to+'.csv';
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(href),1000);
+}
+
+$('analyticsDays').onchange=()=>{
+ analyticsPagesPage=0;
+ $('analyticsCsv').disabled=true;
+ void refreshAnalytics();
+};
 $('analyticsRefresh').onclick=()=>void refreshAnalytics();
+$('analyticsCsv').onclick=exportAnalytics;
+$('analyticsPagesPrev').onclick=()=>{analyticsPagesPage--;renderAnalyticsPages();};
+$('analyticsPagesNext').onclick=()=>{analyticsPagesPage++;renderAnalyticsPages();};
 if(cloudEnabled){
  setInterval(sendAnalyticsVisit,45000);
  setInterval(()=>{if(!document.hidden)void refreshAnalytics();},30000);
