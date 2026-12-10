@@ -230,7 +230,7 @@ progress::-moz-progress-bar{background:var(--lime)}
   <button class="btn">이메일 변경 요청</button>
  </form>
  <p id="profileMessage" class="small mute" role="status"></p>
- <section id="aiSettings" class="ai-panel" aria-labelledby="aiSettingsTitle">
+ <section id="aiSettings" class="ai-panel" aria-labelledby="aiSettingsTitle" hidden>
   <h3 id="aiSettingsTitle">구독 AI 앱 설정</h3>
   <div class="ai-form">
    <label>구독으로 사용할 기본 AI 앱<select id="aiAppPreference"></select></label>
@@ -2523,6 +2523,7 @@ const aiApps={
 };
 const legacyAiNames={openai:'ChatGPT',claude:'Claude',gemini:'Gemini',grok:'Grok',copilot:'Microsoft Copilot'};
 const aiKinds={manual:'매뉴얼',slides:'슬라이드',infographic:'인포그래픽'};
+const aiCreationEnabled=false;
 const aiGoals={
  manual:'초보자를 위한 학습 목표, 사전 준비, 단계별 따라 하기, 결과 확인, 복습을 작성해 주세요.',
  slides:'발표용 슬라이드 5~8장으로 구성해 주세요. 각 장에 짧은 제목, 핵심 문장과 발표자 노트를 넣어 주세요.',
@@ -2577,13 +2578,14 @@ function aiAppPreference(){
  return 'codex_app';
 }
 function renderAiAppPreference(){
+ if(!aiCreationEnabled)return;
  $('aiAppPreference').value=aiAppPreference();
 }
 function aiVideo(r){
  return (playback==='extra'&&r.extraYoutube)||r.youtube||r.extraYoutube;
 }
 function aiSessionButtons(r){
- if(!cloudEnabled||!aiVideo(r))return '';
+ if(!cloudEnabled||!aiCreationEnabled||!aiVideo(r))return '';
  return '<section class="ai-session" aria-label="AI 학습 자료 만들기"><h3>AI 학습 자료 만들기</h3><div class="actions">'+
   Object.entries(aiKinds).map(([kind,label])=>'<button type="button" class="btn" data-ai-kind="'+kind+'">'+label+'</button>').join('')+'</div></section>';
 }
@@ -2657,6 +2659,7 @@ function renderAiApp(){
  $('aiAppHint').textContent=app.help+(compact?' 앱 열기에는 짧은 프롬프트가 전달됩니다. 대본 전체를 넣으려면 전체 프롬프트를 복사해 앱에 붙여 넣으세요.':'');
 }
 function openAiDialog(r,kind){
+ if(!aiCreationEnabled)return;
  if(!learner){viewTo('account');setAuthMessage('AI 학습 자료를 저장하려면 이메일 인증을 해 주세요.');return;}
  if(aiImport)return;
  const videoId=new URL(aiVideo(r)).searchParams.get('v');
@@ -2806,7 +2809,8 @@ function renderAiDocument(){
   (slides?'<div class="actions"><button class="btn" type="button" data-ai-doc="prev"'+(!aiSlide?' disabled':'')+'>이전</button><span id="aiSlideCount" role="status">'+
    (aiSlide+1)+' / '+m.sections.length+'</span><button class="btn" type="button" data-ai-doc="next"'+(aiSlide===m.sections.length-1?' disabled':'')+'>다음</button></div>':'');
 }
-if(cloudEnabled){
+if(cloudEnabled&&aiCreationEnabled){
+ $('aiSettings').hidden=false;
  const options=()=>Object.entries(aiApps).map(([id,app])=>new Option(app.name,id));
  $('aiAppPreference').replaceChildren(...options());
  $('aiAppProvider').replaceChildren(...options());
@@ -2832,12 +2836,14 @@ if(cloudEnabled){
  });
  $('aiCopyPrompt').addEventListener('click',()=>void copyAiAppPrompt());
  $('aiImportForm').addEventListener('submit',event=>{event.preventDefault();void saveAiAppMaterial();});
- $('aiLibraryMenu').addEventListener('click',()=>void openAiLibrary());
- $('aiMore').addEventListener('click',()=>void loadAiLibrary());
  $('detailBody').addEventListener('click',event=>{
   const kind=event.target.closest('[data-ai-kind]')?.dataset.aiKind;
   if(kind&&active)void openAiDialog(byId.get(active),kind);
  });
+}
+if(cloudEnabled){
+ $('aiLibraryMenu').addEventListener('click',()=>void openAiLibrary());
+ $('aiMore').addEventListener('click',()=>void loadAiLibrary());
  $('aiEntries').addEventListener('click',event=>{
   const link=event.target.closest('[data-ai-material]');
   if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
