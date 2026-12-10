@@ -2780,7 +2780,7 @@ async function loadAiLibrary(id=''){
    $('aiDocumentTitle').focus();
    return;
   }
-  status.textContent=data.length?'':'아직 만든 AI 학습 자료가 없습니다. YouTube 세션 상세에서 만들어 보세요.';
+  status.textContent=data.length?'':'저장된 AI 학습 자료가 없습니다.';
   const rows=data.slice(0,30);
   $('aiEntries').insertAdjacentHTML('beforeend',rows.map(row=>
    '<article><span class="pill">'+escape(aiKinds[row.kind])+'</span><h3>'+escape(row.title)+'</h3>'+
