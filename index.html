@@ -304,7 +304,27 @@ progress::-moz-progress-bar{background:var(--lime)}
  <div class="feature-menu"><button type="button" id="featureMenu" class="btn" aria-controls="featureBoard">기능 추가 요청</button></div>
 </aside>
 <div>
+<nav class="actions" id="libraryTabs" aria-label="비디오 라이브러리 보기" hidden>
+ <button type="button" class="btn" id="librarySessionsTab" aria-label="비디오 라이브러리 탭" aria-pressed="true">비디오 라이브러리</button>
+ <button type="button" class="btn" id="publicPlaylistsTab" aria-pressed="false">공개 재생 목록</button>
+</nav>
 <div class="section-head"><div><h2 id="browseTitle">비디오 라이브러리</h2><div class="mute small" id="browseHint"></div></div><button class="btn" id="reset">필터 초기화</button></div>
+<section id="publicPlaylistPanel" aria-labelledby="browseTitle" hidden>
+ <div class="actions"><button type="button" class="btn" id="publicPlaylistBack" hidden>공개 재생 목록으로 돌아가기</button></div>
+ <p id="publicPlaylistStatus" class="mute small" role="status"></p>
+ <div id="publicPlaylistGrid" class="grid"></div>
+ <div class="actions pager">
+  <button type="button" class="btn" id="publicPrev" hidden>이전 목록</button>
+  <button type="button" class="btn" id="publicNext" hidden>다음 목록</button>
+ </div>
+</section>
+<form class="panel account-form" id="playlistVisibilityForm" hidden>
+ <label>만든 사람 표시 이름 <input id="playlistPublicAuthor" type="text" maxlength="40" required placeholder="공개할 이름 또는 별명"></label>
+ <button type="submit" class="btn accent" id="playlistPublish">공개하기</button>
+ <button type="button" class="btn" id="playlistUnpublish" hidden>비공개로 전환</button>
+ <p id="playlistVisibilityHelp" class="small mute" style="flex-basis:100%;margin:0">공개하면 이름, 표시 이름, 담긴 영상을 로그인하지 않은 방문자도 볼 수 있습니다.</p>
+ <p id="playlistVisibilityStatus" class="small mute" style="flex-basis:100%;margin:0" role="status"></p>
+</form>
 <section id="aiLibrary" aria-labelledby="browseTitle" hidden>
  <p id="aiLibraryStatus" class="small mute" role="status"></p>
  <div id="aiEntries" class="ai-entries"></div>
@@ -568,11 +588,13 @@ function match(r){
 }
 function browse(){
  const playlist=renderPlaylistSidebar();
+ const shared=renderPublicPlaylistView();
  const board=view==='saved'&&Boolean(learner)&&featureBoardOpen;
  const ai=view==='saved'&&Boolean(learner)&&aiLibraryOpen;
  $('featureBoard').hidden=!board;
  $('aiLibrary').hidden=!ai;
- $('results').hidden=board||ai;
+ $('results').hidden=board||ai||shared;
+ if(shared){$('pager').hidden=true;return;}
  if(ai){$('pager').hidden=true;return;}
  if(board){$('pager').hidden=true;renderFeatureBoard();return;}
  const results=playlist?playlistVideos(playlist.id):records.filter(match);
@@ -1349,6 +1371,7 @@ async function startCloudLearning(){
   setAuthMessage('인증 서비스 또는 학습 기록을 불러오지 못했습니다. 연결을 확인하고 새로고침하세요.');
  }finally{
   analyticsAuthReady=true;
+  if(view==='library'&&publicPlaylistsOpen)void refreshPublicPlaylists();
   trackAnalyticsRoute();
  }
 }
@@ -1722,10 +1745,21 @@ let playlistItemErrors=new Set();
 let playlistDraft=null;
 let playlistSave=null;
 let playlistNoticeTimer;
+let publishingPlaylist=null;
+let publicPlaylistsOpen=false;
+let publicPlaylistId='';
+let publicPlaylistPage=0;
+let publicPlaylistRows=[];
+let publicPlaylistLoading=false;
+let publicPlaylistError=false;
+let publicPlaylistRevision=0;
 
 function clearPlaylists(){
  playlists=[];playlistsLoaded=false;playlistsError=false;playlistLoad=null;selectedPlaylist='';
  playlistItems=new Map();playlistItemLoads=new Map();playlistItemErrors=new Set();playlistSave=null;
+ publishingPlaylist=null;
+ $('playlistVisibilityForm').reset();
+ $('playlistVisibilityForm').removeAttribute('data-id');
  $('playlistChoices').replaceChildren();$('playlistSelect').replaceChildren();
  if($('playlistDialog').open)$('playlistDialog').close();
  for(const control of $('playlistDialog').querySelectorAll('button,input,select'))control.disabled=false;
@@ -1748,7 +1782,7 @@ function refreshPlaylists(){
  const account=learner;
  playlistLoad=(async()=>{
   try{
-   const rows=await playlistPages(()=>cloud.from('ignite_playlists').select('id,name,created_at')
+   const rows=await playlistPages(()=>cloud.from('ignite_playlists').select('id,name,created_at,public_author')
     .eq('user_id',account.id).order('created_at').order('id'));
    if(learner!==account)return;
    playlists=rows;playlistsLoaded=true;playlistsError=false;
@@ -1796,13 +1830,20 @@ function renderPlaylistSidebar(){
  $('browse').classList.toggle('playlist-layout',show);
  $('catalogControls').hidden=board||ai||Boolean(playlist);
  $('reset').hidden=board||ai||Boolean(playlist);
+ renderPlaylistVisibility(playlist);
  if(!show)return null;
  const focused=document.activeElement?.dataset.playlistId;
  const choices=document.createDocumentFragment();
  for(const item of playlists){
   const button=document.createElement('button');
   button.type='button';button.className='btn';button.dataset.playlistId=item.id;
-  button.textContent=item.name;
+  button.append(document.createTextNode(item.name));
+  if(item.public_author){
+   const badge=document.createElement('span');
+   badge.className='pill done';
+   badge.textContent='공개';
+   button.append(' ',badge);
+  }
   if(item.id===selectedPlaylist)button.setAttribute('aria-current','page');
   choices.append(button);
  }
@@ -1823,6 +1864,123 @@ function renderPlaylistSidebar(){
 
 function playlistVideos(id){
  return (playlistItems.get(id)||[]).map(session=>byId.get(session)).filter(record=>record&&hasVideo(record));
+}
+function renderPlaylistVisibility(playlist){
+ const form=$('playlistVisibilityForm');
+ form.hidden=!playlist;
+ if(!playlist)return;
+ const author=playlist.public_author||'';
+ if(form.dataset.id!==playlist.id||form.dataset.author!==author){
+  form.dataset.id=playlist.id;
+  form.dataset.author=author;
+  $('playlistPublicAuthor').value=author;
+  $('playlistVisibilityStatus').textContent='';
+ }
+ $('playlistPublish').textContent=author?'표시 이름 변경':'공개하기';
+ $('playlistUnpublish').hidden=!author;
+ $('playlistVisibilityHelp').textContent=author
+  ?'공개 중입니다. 표시 이름과 담긴 영상이 공개 재생 목록 탭에 표시됩니다.'
+  :'공개하면 재생목록 이름, 표시 이름과 담긴 영상을 로그인하지 않은 방문자도 볼 수 있습니다.';
+ for(const field of form.elements)field.disabled=Boolean(publishingPlaylist);
+}
+async function setPlaylistVisibility(publish){
+ const account=learner;
+ const id=selectedPlaylist;
+ if(!account||!id||publishingPlaylist)return;
+ const input=$('playlistPublicAuthor');
+ const author=publish?input.value.trim():null;
+ if(publish&&(!author||author.includes('@'))){
+  $('playlistVisibilityStatus').textContent='이메일 주소 대신 공개할 이름이나 별명을 입력하세요.';
+  input.focus();
+  return;
+ }
+ const token={};
+ publishingPlaylist=token;
+ for(const field of $('playlistVisibilityForm').elements)field.disabled=true;
+ $('playlistVisibilityStatus').textContent='변경 사항을 저장하는 중입니다…';
+ try{
+  if(playlistLoad)await playlistLoad;
+  if(learner!==account)return;
+  const {error}=await cloud.rpc('ignite_publish_playlist',{
+   p_expected_user_id:account.id,p_playlist_id:id,p_author:author
+  });
+  if(error)throw error;
+  if(playlistLoad)await playlistLoad;
+  if(learner!==account)return;
+  playlists=playlists.map(item=>item.id===id?{...item,public_author:author}:item);
+  if(view==='saved'&&!active)browse();
+  if(selectedPlaylist===id)$('playlistVisibilityStatus').textContent=publish
+   ?'공개 재생 목록 탭에 반영했습니다.':'비공개로 전환했습니다.';
+  if(view==='library'&&publicPlaylistsOpen)void refreshPublicPlaylists();
+ }catch{
+  if(learner===account&&selectedPlaylist===id)$('playlistVisibilityStatus').textContent='변경하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.';
+ }finally{
+  if(publishingPlaylist===token){
+   publishingPlaylist=null;
+   for(const field of $('playlistVisibilityForm').elements)field.disabled=false;
+  }
+ }
+}
+
+const publicPlaylistPageSize=24;
+function renderPublicPlaylistView(){
+ const library=view==='library'&&cloudEnabled;
+ const show=library&&publicPlaylistsOpen;
+ $('libraryTabs').hidden=!library;
+ $('librarySessionsTab').setAttribute('aria-pressed',String(!show));
+ $('publicPlaylistsTab').setAttribute('aria-pressed',String(show));
+ $('publicPlaylistPanel').hidden=!show;
+ if(!show)return false;
+ $('catalogControls').hidden=true;
+ $('reset').hidden=true;
+ const row=publicPlaylistId?publicPlaylistRows[0]:null;
+ $('browseTitle').textContent=row?.name||'공개 재생 목록';
+ $('browseHint').textContent=row?'만든 사람 · '+row.author:'러닝 허브 멤버가 공개한 재생목록입니다.';
+ $('publicPlaylistBack').hidden=!publicPlaylistId;
+ $('publicPrev').hidden=Boolean(publicPlaylistId)||!publicPlaylistPage;
+ $('publicNext').hidden=Boolean(publicPlaylistId)||publicPlaylistRows.length<=publicPlaylistPageSize;
+ $('publicPrev').disabled=publicPlaylistLoading;
+ $('publicNext').disabled=publicPlaylistLoading;
+ const videos=row?(row.session_ids||[]).map(id=>byId.get(id)).filter(record=>record&&hasVideo(record)):[];
+ $('publicPlaylistStatus').textContent=publicPlaylistLoading?'재생목록을 불러오는 중입니다…':
+  publicPlaylistError?'재생목록을 불러오지 못했습니다. 공개 재생 목록 탭을 눌러 다시 시도하세요.':
+  row?(videos.length?num(videos.length)+'개 영상':'이 재생목록에는 아직 영상이 없습니다.'):
+  publicPlaylistId?'비공개로 전환됐거나 사용할 수 없는 재생목록입니다.':
+  publicPlaylistRows.length?'':'아직 공개된 재생목록이 없습니다.';
+ $('publicPlaylistGrid').innerHTML=row?videos.map(card).join(''):
+  publicPlaylistRows.slice(0,publicPlaylistPageSize).map(list=>
+   '<article class="card"><div class="cardbody"><h3>'+escape(list.name)+'</h3><p>만든 사람 · '+escape(list.author)+
+   '</p><p>'+num(list.video_count)+'개 영상</p><div class="actions"><button type="button" class="btn" data-public-list="'+escape(list.id)+
+   '" aria-label="'+escape(list.name+' 재생목록 보기')+'">재생목록 보기</button></div></div></article>').join('');
+ return true;
+}
+async function refreshPublicPlaylists(){
+ const revision=++publicPlaylistRevision;
+ publicPlaylistRows=[];
+ publicPlaylistLoading=true;
+ publicPlaylistError=false;
+ const redraw=()=>{if(view==='library'&&publicPlaylistsOpen&&!active)browse();};
+ redraw();
+ if(!cloud){
+  if(analyticsAuthReady){publicPlaylistError=true;publicPlaylistLoading=false;redraw();}
+  return;
+ }
+ try{
+  const {data,error}=await cloud.rpc('ignite_public_playlists',{
+   p_id:publicPlaylistId||null,p_offset:publicPlaylistPage*publicPlaylistPageSize
+  });
+  if(revision!==publicPlaylistRevision)return;
+  if(error)throw error;
+  publicPlaylistRows=data;
+ }catch{
+  if(revision===publicPlaylistRevision)publicPlaylistError=true;
+ }finally{
+  if(revision===publicPlaylistRevision){publicPlaylistLoading=false;redraw();}
+ }
+}
+function choosePublicPlaylist(id){
+ publicPlaylistId=id;
+ void refreshPublicPlaylists();
 }
 
 function playlistEmptyMessage(id){
@@ -1924,6 +2082,26 @@ $('playlistAddForm').onsubmit=event=>{event.preventDefault();void savePlaylist(f
 $('playlistCreateForm').onsubmit=event=>{event.preventDefault();void savePlaylist(true);};
 $('playlistNew').onclick=()=>openPlaylistDialog();
 $('playlistHistory').onclick=()=>showPlaylist('');
+$('playlistVisibilityForm').onsubmit=event=>{event.preventDefault();void setPlaylistVisibility(true);};
+$('playlistUnpublish').onclick=()=>void setPlaylistVisibility(false);
+$('librarySessionsTab').onclick=()=>{
+ publicPlaylistsOpen=false;
+ page=1;
+ viewTo('library',true);
+};
+$('publicPlaylistsTab').onclick=()=>{
+ publicPlaylistsOpen=true;
+ publicPlaylistId='';
+ publicPlaylistPage=0;
+ void refreshPublicPlaylists();
+};
+$('publicPlaylistBack').onclick=()=>choosePublicPlaylist('');
+$('publicPrev').onclick=()=>{if(publicPlaylistPage>0){--publicPlaylistPage;void refreshPublicPlaylists();}};
+$('publicNext').onclick=()=>{++publicPlaylistPage;void refreshPublicPlaylists();};
+$('publicPlaylistGrid').onclick=event=>{
+ const button=event.target.closest('[data-public-list]');
+ if(button)choosePublicPlaylist(button.dataset.publicList);
+};
 $('playlistChoices').onclick=event=>{
  const option=event.target.closest('[data-playlist-id]');
  if(option)showPlaylist(option.dataset.playlistId);
