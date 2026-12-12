@@ -1,6 +1,7 @@
 import {TOPICS,searchItems,sortItems} from './catalog.js';
 import {loadLiveCatalog} from './live-catalog.js';
-import {createAdmin} from './admin.js?v=channel-visibility-1';
+import {createAdmin} from './admin.js?v=requests-shorts-1';
+import {createRequests} from './requests.js?v=requests-shorts-1';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');
@@ -13,6 +14,7 @@ const byKey=new Map();
 let emailForCode='';
 let catalogReady=false,catalogError='',catalogRevision=0;
 const admin=createAdmin({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog'),onCatalogChanged:()=>refreshCatalog()});
+const requests=createRequests({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog')});
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200);}
 function readGuest(){try{const value=JSON.parse(localStorage.getItem(guestKey)||'{}');if(!value||typeof value!=='object'||Array.isArray(value))return {};return Object.fromEntries(Object.entries(value).filter(([k,v])=>/^(channel:@.{1,150}|video:[\w-]{11})$/.test(k)&&v&&typeof v==='object').map(([k,v])=>[k,{saved:!!v.saved,completed:!!v.completed,notes:typeof v.notes==='string'?v.notes.slice(0,5000):''}]));}catch{return {};}}
 function persistGuest(){try{localStorage.setItem(guestKey,JSON.stringify(personal));return true;}catch{toast('브라우저 저장 공간을 사용할 수 없습니다. 로그인해 동기화해 주세요.');return false;}}
@@ -42,34 +44,37 @@ function saveButton(item){const saved=stateFor(item).saved;return `<button class
 function tags(item){return `<div class="tags">${item.topics.slice(0,3).map((t,i)=>`<span class="tag ${i===0?'lime':''}">${esc(t)}</span>`).join('')}</div>`;}
 function initials(name){return name.replace(/^Microsoft\s*/,'MS ').split(/\s+/).slice(0,2).map(s=>s.slice(0,1)).join('').slice(0,3);}
 function channelCard(c){const count=catalog.videos.filter(v=>v.channel_id===c.id).length;return `<article class="card channel-card"><div class="card-top"><span class="card-mark">${esc(initials(c.name))}</span><span class="mini-type">${c.kind==='official'?'MICROSOFT OFFICIAL':'COMMUNITY CREATOR'}</span></div>${saveButton(c)}<div class="card-body"><div class="channel-title"><h3>${esc(c.name)}</h3>${c.kind==='official'?'<span class="official-check" aria-label="공식 채널">✦</span>':''}</div><p class="handle">${esc(c.handle)}</p><p class="description">${esc(c.description||'이 채널에서 Microsoft 기술과 새로운 아이디어를 만나보세요.')}</p>${tags(c)}<p class="card-meta">${c.language==='ko'?'한국어':'영어 / 기타'} <span aria-hidden="true">·</span> 수집 영상 ${number(count)}개</p><div class="card-bottom"><button class="btn" data-detail="${esc(c.key)}">채널 살펴보기 ↗</button><a class="external" href="${esc(c.url)}" target="_blank" rel="noopener">YouTube ↗</a></div></div></article>`;}
-function videoCard(v){return `<article class="card video-card"><button class="video-thumb" data-detail="${esc(v.key)}" aria-label="${esc(v.title)} 상세 보기"><img src="${esc(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true"><span class="play" aria-hidden="true">▶</span>${v.duration?`<span class="duration">${esc(v.duration)}</span>`:''}</button><div class="card-body"><p class="handle">${esc(v.channel_name)}</p><h3>${esc(v.title)}</h3><p class="card-meta">${esc(v.published_label||'업로드일 미제공')} ${v.views_label?'· '+esc(v.views_label):''}</p>${tags(v)}<div class="card-bottom"><button class="btn" data-detail="${esc(v.key)}">영상 보기 ▷</button>${stateFor(v).completed?'<span class="completed">✓ 시청 완료</span>':''}</div>${saveButton(v)}</div></article>`;}
-function readFilters(){return {query:$('query').value,topic,language:$('language').value,kind:$('kind').value,channel:mode==='videos'?$('channelFilter').value:''};}
-function updateUrl(){const params=new URLSearchParams();const f=readFilters();for(const [k,v]of Object.entries(f))if(v)params.set(k,v);if(view==='saved'&&mode==='videos')params.set('mode','videos');if($('sort').value!=='recommended')params.set('sort',$('sort').value);const hash='#'+view+(params.size?'?'+params:'');history.replaceState(null,'',hash);}
-function parseRoute(){const [name,qs='']=location.hash.slice(1).split('?');view=['channels','videos','saved','admin'].includes(name)?name:'channels';if(view==='admin'){render();return;}const p=new URLSearchParams(qs);mode=view==='saved'?(p.get('mode')==='videos'?'videos':'channels'):view;topic=TOPICS.includes(p.get('topic'))?p.get('topic'):'';$('query').value=p.get('query')||'';$('language').value=['ko','en'].includes(p.get('language'))?p.get('language'):'';$('kind').value=['official','community'].includes(p.get('kind'))?p.get('kind'):'';$('channelFilter').value=p.get('channel')||'';$('sort').value=['name','newest','popular'].includes(p.get('sort'))?p.get('sort'):'recommended';page=1;render();}
+function videoCard(v){return `<article class="card video-card ${v.format==='short'?'short-card':''}"><button class="video-thumb" data-detail="${esc(v.key)}" aria-label="${esc(v.title)} 상세 보기"><img src="${esc(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true"><span class="play" aria-hidden="true">▶</span>${v.format==='short'?'<span class="duration">SHORTS</span>':v.duration?`<span class="duration">${esc(v.duration)}</span>`:''}</button><div class="card-body"><p class="handle">${esc(v.channel_name)}</p><h3>${esc(v.title)}</h3><p class="card-meta">${esc(v.published_label||'업로드일 미제공')} ${v.views_label?'· '+esc(v.views_label):''}</p>${tags(v)}<div class="card-bottom"><button class="btn" data-detail="${esc(v.key)}">영상 보기 ▷</button>${stateFor(v).completed?'<span class="completed">✓ 시청 완료</span>':''}</div>${saveButton(v)}</div></article>`;}
+function readFilters(){return {query:$('query').value,topic,language:$('language').value,kind:$('kind').value,channel:mode!=='channels'?$('channelFilter').value:''};}
+function updateUrl(){const params=new URLSearchParams();const f=readFilters();for(const [k,v]of Object.entries(f))if(v)params.set(k,v);if(view==='saved'&&mode!=='channels')params.set('mode',mode);if($('sort').value!=='recommended')params.set('sort',$('sort').value);const hash='#'+view+(params.size?'?'+params:'');history.replaceState(null,'',hash);}
+function parseRoute(){const [name,qs='']=location.hash.slice(1).split('?');view=['channels','videos','shorts','saved','admin','requests'].includes(name)?name:'channels';if(['admin','requests'].includes(view)){render();return;}const p=new URLSearchParams(qs);mode=view==='saved'?(['videos','shorts'].includes(p.get('mode'))?p.get('mode'):'channels'):view;topic=TOPICS.includes(p.get('topic'))?p.get('topic'):'';$('query').value=p.get('query')||'';$('language').value=['ko','en'].includes(p.get('language'))?p.get('language'):'';$('kind').value=['official','community'].includes(p.get('kind'))?p.get('kind'):'';$('channelFilter').value=p.get('channel')||'';$('sort').value=['name','newest','popular'].includes(p.get('sort'))?p.get('sort'):'recommended';page=1;render();}
 function render(){
  const adminView=view==='admin';
- for(const section of document.querySelectorAll('main>.hero,main>.stats,main>.browse,main>.bottom-note'))section.hidden=adminView;
+ const requestView=view==='requests';
+ for(const section of document.querySelectorAll('main>.hero,main>.stats,main>.browse,main>.bottom-note'))section.hidden=adminView||requestView;
  $('adminPanel').hidden=!adminView;
+ $('requestsPanel').hidden=!requestView;
  document.querySelectorAll('nav [data-view]').forEach(a=>a.setAttribute('aria-current',a.dataset.view===view?'page':'false'));
  if(adminView){admin.render();return;}
+ if(requestView){requests.render();return;}
  if(!catalogReady){$('resultCount').textContent=catalogError?'카탈로그 연결 실패':'공개 목록을 불러오는 중입니다.';$('results').innerHTML=catalogError?'<div class="empty"><h3>라이브러리를 불러오지 못했습니다.</h3><p>연결 상태를 확인하고 새로고침해 주세요.</p><button class="btn" id="reload">다시 불러오기</button></div>':'<div class="loading">공개 목록을 불러오고 있습니다.</div>';$('pagination').replaceChildren();if($('reload'))$('reload').onclick=()=>refreshCatalog().catch(()=>{});return;}
- const isSaved=view==='saved';const isVideo=mode==='videos';
+ const isSaved=view==='saved';const isVideo=mode!=='channels';const isShort=mode==='shorts';$('results').classList.toggle('shorts-grid',isShort);
  document.querySelectorAll('nav [data-view]').forEach(a=>a.setAttribute('aria-current',a.dataset.view===view?'page':'false'));
  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
- $('sectionEyebrow').textContent=isSaved?'CURATE YOUR LEARNING':isVideo?'EXPLORE THE VIDEO LIBRARY':'DISCOVER YOUR CHANNELS';
- $('browseTitle').textContent=isSaved?'나만의 배움을 모아두세요.':isVideo?'다음 배움이 될 영상을 찾아보세요.':'어떤 채널을 찾고 계세요?';
- $('sectionDescription').textContent=isSaved?(user?'저장한 채널, 영상과 학습 기록이 계정에 연결됩니다.':'이 브라우저에 저장한 항목입니다. 로그인하면 기기 간 동기화할 수 있습니다.'):isVideo?'여러 채널의 영상을 한곳에서 검색하고 학습을 이어가세요.':'주제와 관심사로 나에게 맞는 채널을 찾아보세요.';
+ $('sectionEyebrow').textContent=isSaved?'CURATE YOUR LEARNING':isShort?'EXPLORE THE SHORTS LIBRARY':isVideo?'EXPLORE THE VIDEO LIBRARY':'DISCOVER YOUR CHANNELS';
+ $('browseTitle').textContent=isSaved?'나만의 배움을 모아두세요.':isShort?'짧게 만나고, 배움을 넓혀보세요.':isVideo?'다음 배움이 될 영상을 찾아보세요.':'어떤 채널을 찾고 계세요?';
+ $('sectionDescription').textContent=isSaved?(user?'저장한 채널, 영상과 학습 기록이 계정에 연결됩니다.':'이 브라우저에 저장한 항목입니다. 로그인하면 기기 간 동기화할 수 있습니다.'):isShort?'등록 채널의 쇼츠를 주제별로 찾고, 세로 화면으로 시청하세요.':isVideo?'여러 채널의 영상을 한곳에서 검색하고 학습을 이어가세요.':'주제와 관심사로 나에게 맞는 채널을 찾아보세요.';
  $('channelFilterLabel').hidden=!isVideo;$('saveFilterLabel').hidden=!isSaved;
  $('sort').querySelector('[value="newest"]').disabled=!isVideo;
  $('savedCount').textContent=number(Object.entries(personal).filter(([key,s])=>byKey.has(key)&&s.saved).length);
  $('topics').innerHTML=['',...TOPICS].map(t=>`<button type="button" data-topic="${esc(t)}" aria-pressed="${t===topic}">${esc(t||'전체 주제')}</button>`).join('');
- let items=searchItems(isVideo?catalog.videos:catalog.channels,readFilters());
+ let items=searchItems(isVideo?catalog.videos.filter(v=>isShort?v.format==='short':v.format!=='short'):catalog.channels,readFilters());
  if(isSaved)items=items.filter(i=>{const s=stateFor(i);return $('saveFilter').value==='completed'?s.completed:$('saveFilter').value==='all'?(s.saved||s.completed||s.notes):s.saved;});
  let sort=$('sort').value;
  if(sort==='newest'&&!isVideo)sort='recommended';
  items=sortItems(items,sort);
  const pages=Math.max(1,Math.ceil(items.length/pageSize));page=Math.min(page,pages);
- $('resultCount').innerHTML=`${isVideo?'영상':'채널'} <b>${number(items.length)}</b>개 ${items.length?`<span>· ${number((page-1)*pageSize+1)}–${number(Math.min(page*pageSize,items.length))}</span>`:''}`;
+ $('resultCount').innerHTML=`${isShort?'쇼츠':isVideo?'영상':'채널'} <b>${number(items.length)}</b>개 ${items.length?`<span>· ${number((page-1)*pageSize+1)}–${number(Math.min(page*pageSize,items.length))}</span>`:''}`;
  const selected=catalog.channels.find(c=>c.handle===$('channelFilter').value);
  $('contextNote').hidden=!(selected&&isVideo)||isSaved;
  $('contextNote').textContent=selected?`${selected.name} 채널의 수집 영상을 보고 있습니다. 필터 초기화로 전체 영상을 볼 수 있습니다.`:'';
@@ -82,12 +87,12 @@ function resetFilters(){topic='';for(const id of ['query','language','kind','cha
 function showChannelVideos(c){closeDialog('detailDialog');mode='videos';view='videos';resetFilters();$('channelFilter').value=c.handle;render();$('browseTitle').scrollIntoView({block:'start',behavior:'smooth'});}
 function showDetail(item){
  activeItem=item;const isVideo=!!item.title;const s=stateFor(item);
- $('detailType').textContent=isVideo?'VIDEO LEARNING SPACE':'CHANNEL SPOTLIGHT';
- $('detailContent').innerHTML=`<h2 id="detailTitle">${esc(item.title||item.name)}</h2><p class="muted">${esc(isVideo?item.channel_name:item.handle)} · ${item.kind==='official'?'공식 채널':'커뮤니티'}</p>${tags(item)}${isVideo?'<div class="player" id="player"><button id="playVideo">▶ 영상 재생하기</button></div>':''}<p class="detail-description">${esc(item.description|| (isVideo?'원본 영상에서 자세한 설명과 자료를 확인할 수 있습니다.':'공개 채널에서 더 많은 콘텐츠와 소식을 확인하세요.'))}</p><div class="actions"><button class="btn ${s.saved?'accent':''}" id="detailSave" aria-pressed="${s.saved}">${s.saved?'★ 저장됨':'☆ 라이브러리에 저장'}</button>${isVideo?`<button class="btn" id="detailComplete" aria-pressed="${s.completed}">${s.completed?'✓ 시청 완료':'시청 완료로 표시'}</button>`:'<button class="btn accent" id="channelVideos">이 채널 영상 보기 ▷</button>'}<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener">YouTube에서 열기 ↗</a></div><label class="notes-label" for="itemNotes">나의 학습 메모</label><textarea id="itemNotes" maxlength="5000" placeholder="기억하고 싶은 내용을 적어두세요.">${esc(s.notes)}</textarea><div class="actions"><button class="btn" id="saveNotes">메모 저장</button><span class="small muted">${user?'계정에 저장':'이 브라우저에 저장'}</span></div>`;
+ $('detailDialog').classList.toggle('short-detail',item.format==='short');$('detailType').textContent=item.format==='short'?'SHORTS LEARNING SPACE':isVideo?'VIDEO LEARNING SPACE':'CHANNEL SPOTLIGHT';
+ $('detailContent').innerHTML=`<h2 id="detailTitle">${esc(item.title||item.name)}</h2><p class="muted">${esc(isVideo?item.channel_name:item.handle)} · ${item.kind==='official'?'공식 채널':'커뮤니티'}</p>${tags(item)}${isVideo?'<div class="player" id="player"><button id="playVideo">▶ 영상 재생하기</button></div>':''}<p class="detail-description">${esc(item.description|| (isVideo?'원본 영상에서 자세한 설명과 자료를 확인할 수 있습니다.':'공개 채널에서 더 많은 콘텐츠와 소식을 확인하세요.'))}</p><div class="actions"><button class="btn ${s.saved?'accent':''}" id="detailSave" aria-pressed="${s.saved}">${s.saved?'★ 저장됨':'☆ 라이브러리에 저장'}</button>${isVideo?`<button class="btn" id="detailComplete" aria-pressed="${s.completed}">${s.completed?'✓ 시청 완료':'시청 완료로 표시'}</button>`:'<button class="btn accent" id="channelVideos">이 채널 영상 보기 ▷</button><button class="btn" id="channelShorts">이 채널 쇼츠 보기 ▷</button>'}<a class="btn" href="${esc(item.url)}" target="_blank" rel="noopener">YouTube에서 열기 ↗</a></div><label class="notes-label" for="itemNotes">나의 학습 메모</label><textarea id="itemNotes" maxlength="5000" placeholder="기억하고 싶은 내용을 적어두세요.">${esc(s.notes)}</textarea><div class="actions"><button class="btn" id="saveNotes">메모 저장</button><span class="small muted">${user?'계정에 저장':'이 브라우저에 저장'}</span></div>`;
  $('detailSave').onclick=()=>{const saved=!stateFor(item).saved;if(changeState(item,{saved})){const button=$('detailSave');button.textContent=saved?'★ 저장됨':'☆ 라이브러리에 저장';button.classList.toggle('accent',saved);button.setAttribute('aria-pressed',String(saved));toast(saved?'내 라이브러리에 저장했습니다.':'저장을 해제했습니다.');}};
  $('saveNotes').onclick=()=>{if(changeState(item,{notes:$('itemNotes').value}))toast('메모를 저장했습니다.');};
  if(isVideo){$('detailComplete').onclick=()=>{const completed=!stateFor(item).completed;if(changeState(item,{completed})){$('detailComplete').textContent=completed?'✓ 시청 완료':'시청 완료로 표시';$('detailComplete').setAttribute('aria-pressed',String(completed));}};$('playVideo').onclick=()=>{const iframe=document.createElement('iframe');iframe.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(item.id)}?autoplay=1`;iframe.title=item.title;iframe.allow='accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture';iframe.referrerPolicy='strict-origin-when-cross-origin';iframe.allowFullscreen=true;$('player').replaceChildren(iframe);};}
- else $('channelVideos').onclick=()=>showChannelVideos(item);
+ else {$('channelVideos').onclick=()=>showChannelVideos(item);$('channelShorts').onclick=()=>{closeDialog('detailDialog');mode='shorts';view='shorts';resetFilters();$('channelFilter').value=item.handle;render();$('browseTitle').scrollIntoView({block:'start',behavior:'smooth'});};}
  openDialog('detailDialog');
 }
 document.addEventListener('click',event=>{
@@ -104,12 +109,12 @@ let inputTimer;$('query').oninput=()=>{clearTimeout(inputTimer);inputTimer=setTi
 for(const id of ['language','kind','channelFilter','saveFilter','sort'])$(id).onchange=()=>{page=1;render();};
 $('resetFilters').onclick=resetFilters;
 window.addEventListener('hashchange',parseRoute);
-document.addEventListener('keydown',e=>{if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('query').focus();}});
+document.addEventListener('keydown',e=>{if(!['admin','requests'].includes(view)&&e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('query').focus();}});
 for(const id of ['accountButton','bottomAccount'])$(id).onclick=()=>openDialog('accountDialog');
 $('aboutButton').onclick=()=>openDialog('aboutDialog');
 async function loadUser(next){
  const currentGeneration=++generation;dirty.clear();user=next;personal={};closeDialog('detailDialog');
- admin.reset();admin.identify();
+ admin.reset();admin.identify();requests.reset();
  $('signedOut').hidden=!!user;$('signedIn').hidden=!user;$('accountButton').textContent=user?'◉ 내 계정':'◉ 로그인';
  $('currentUser').textContent=user?.email||'';
  if(!user){cloudLoading=false;personal=readGuest();writeStatus();render();return;}
@@ -139,7 +144,7 @@ async function refreshCatalog(){
  const revision=++catalogRevision;
  const wasReady=catalogReady;
  try{const next=await loadLiveCatalog(cloud,catalog.meta);if(revision!==catalogRevision)return;catalog=next;catalogReady=true;catalogError='';byKey.clear();for(const item of [...catalog.channels,...catalog.videos])byKey.set(item.key,item);
-  $('channelStat').textContent=number(catalog.channels.length);$('videoStat').textContent=number(catalog.videos.length);$('dataDate').textContent='공개 목록 · Supabase 연결';
+  $('channelStat').textContent=number(catalog.channels.length);$('videoStat').textContent=number(catalog.videos.filter(v=>v.format!=='short').length);$('shortsStat').textContent=number(catalog.videos.filter(v=>v.format==='short').length);$('dataDate').textContent='공개 목록 · Supabase 연결';
   $('aboutData').textContent=`현재 공개 채널 ${number(catalog.channels.length)}개 · 공개 영상 ${number(catalog.videos.length)}개. 관리자가 삭제한 채널과 숨긴 영상은 목록에서 제외됩니다. 최초 구독 데이터 기준 ${catalog.meta.captured_at||'2026-12-12'}.`;
   const selected=$('channelFilter').value;$('channelFilter').replaceChildren();const all=document.createElement('option');all.value='';all.textContent='전체 채널';$('channelFilter').append(all);for(const c of [...catalog.channels].sort((a,b)=>a.name.localeCompare(b.name,'ko'))){const o=document.createElement('option');o.value=c.handle;o.textContent=c.name;$('channelFilter').append(o);}$('channelFilter').value=selected;if(!$('channelFilter').value)$('channelFilter').value='';
   if(wasReady)render();else parseRoute();

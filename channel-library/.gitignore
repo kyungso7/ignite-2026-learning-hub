@@ -6,6 +6,8 @@ data/subscriptions.json
 data/subscriptions-source.json
 data/channels.json
 data/videos.json
+data/shorts.json
+data/shorts-collection-report.json
 data/meta.json
 data/collection-report.json
 test-results/

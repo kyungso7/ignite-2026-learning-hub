@@ -1,0 +1,2061 @@
+{
+  "collected_at": "2026-12-12T06:15:46.761Z",
+  "total_shorts": 6379,
+  "channels": [
+    {
+      "handle": "@M365CopilotConnection",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@LisaCrosbie",
+      "status": "ok",
+      "shorts": 24
+    },
+    {
+      "handle": "@CollaborationSimplified",
+      "status": "ok",
+      "shorts": 7
+    },
+    {
+      "handle": "@bemypilot",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftCommunityLearning",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@mspowerplatform",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MikeTholfsen",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Microsoft.Copilot",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@andersjensenorg",
+      "status": "ok",
+      "shorts": 25
+    },
+    {
+      "handle": "@KevinStratvert",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftKorea",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Microsoft",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@events_msft",
+      "status": "ok",
+      "shorts": 22
+    },
+    {
+      "handle": "@MicrosoftFabric",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@TheHumanPart",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@t-minus365",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@Windows",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftDynamics365",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@microsoftsledcompliance",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@officeskillswithamy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@code",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftAzure",
+      "status": "ok",
+      "shorts": 17
+    },
+    {
+      "handle": "@MicrosoftReactor",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftEDU",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@stevecorey365",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@citizendeveloper365",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftLearn",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@andrewhess123",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@surface",
+      "status": "ok",
+      "shorts": 27
+    },
+    {
+      "handle": "@MicrosoftDeveloper",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@BulbDigital",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@piggybankaccountant",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Untethered365",
+      "status": "ok",
+      "shorts": 28
+    },
+    {
+      "handle": "@365MCS",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ChrisWagnerDatagod",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftWindowsCommunity",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@microsoftaiskills",
+      "status": "ok",
+      "shorts": 22
+    },
+    {
+      "handle": "@edurekaIN",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@RASolutions",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@VisualSP-Official",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@mantdes",
+      "status": "ok",
+      "shorts": 8
+    },
+    {
+      "handle": "@siliconangle",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@petrijamsen",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MavenAnalytics",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ExcelCampus",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@PowerPlatformMasterSeries",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@Ciraltos",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@gomstechtalks",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Intellipaat",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@TechwithShapingpixel",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@PowerBITips",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@AmitChandak",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Plumsail",
+      "status": "ok",
+      "shorts": 27
+    },
+    {
+      "handle": "@MicrosoftResearch",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@veroo365",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@JoshBersinCompany",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@ExcelDictionary",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@NTFAQGuy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MrXL",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@SmartDolphinsIT",
+      "status": "ok",
+      "shorts": 19
+    },
+    {
+      "handle": "@alexandereggers",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Syskit",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ParagDessai",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@PowerMatesMS",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@h2e",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@SiliconValleyGirl",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@CrystalClearLife",
+      "status": "ok",
+      "shorts": 22
+    },
+    {
+      "handle": "@PowerPlatformLearners",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@PowerTechSpeck",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@OtherLevels",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@itwithcarlos",
+      "status": "ok",
+      "shorts": 13
+    },
+    {
+      "handle": "@PavanLalwani",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@SharePointGuy1986",
+      "status": "ok",
+      "shorts": 12
+    },
+    {
+      "handle": "@GoodlyChandeep",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@PowerAppWizard-xl3ow",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@dennisdoer",
+      "status": "ok",
+      "shorts": 5
+    },
+    {
+      "handle": "@KnackTraining",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@bearded365guy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Vedakarna.",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@copilot-coaching",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@chanryo_eff",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@DeLucaGiulian",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@learnskillsdaily",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@SharePointMaven",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@IntellezyLearning",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@RADACAD",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@marianne_tansley",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@AnalystAcademy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Speaker25",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@todoist",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@DavesGarage",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@efficiency365",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@teamflect",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@andres.biarge",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ITsEasyTraining1st",
+      "status": "ok",
+      "shorts": 17
+    },
+    {
+      "handle": "@Cloud360_Solutions",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@HowtoPowerBI",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ExcelOffTheGrid",
+      "status": "ok",
+      "shorts": 10
+    },
+    {
+      "handle": "@EmpoweringCloud",
+      "status": "ok",
+      "shorts": 12
+    },
+    {
+      "handle": "@VinothRajendran",
+      "status": "ok",
+      "shorts": 18
+    },
+    {
+      "handle": "@SPGuides",
+      "status": "ok",
+      "shorts": 4
+    },
+    {
+      "handle": "@NanddeepNachan",
+      "status": "ok",
+      "shorts": 6
+    },
+    {
+      "handle": "@PragmaticWorks",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@copilotverse",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@danikahil",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@CloudyWithaChanceofInsights",
+      "status": "ok",
+      "shorts": 29
+    },
+    {
+      "handle": "@trainx944",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@ccbtechnology",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@RandGroup",
+      "status": "ok",
+      "shorts": 17
+    },
+    {
+      "handle": "@custom365co",
+      "status": "ok",
+      "shorts": 7
+    },
+    {
+      "handle": "@SAFabricandPBI",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MSFabricComConf",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@accelerator365",
+      "status": "ok",
+      "shorts": 15
+    },
+    {
+      "handle": "@AiwithIsabel",
+      "status": "ok",
+      "shorts": 22
+    },
+    {
+      "handle": "@Eventekki",
+      "status": "ok",
+      "shorts": 7
+    },
+    {
+      "handle": "@changecockpitadmin8436",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@SharePointCommunity",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@DeanEllerbyMVP",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@CodingEntrepreneurs",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@365Training",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@SlidesbySander",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Version1Group",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@memstechtips",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@BIConnector",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@2wtech404",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Cloud_support",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@ChesterTugwell",
+      "status": "ok",
+      "shorts": 12
+    },
+    {
+      "handle": "@BIGorilla",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@cloudscholars",
+      "status": "ok",
+      "shorts": 8
+    },
+    {
+      "handle": "@KnowHow_Academy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@M365buddy",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@siliconreefuk",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@DaveTheRPAGuy",
+      "status": "ok",
+      "shorts": 4
+    },
+    {
+      "handle": "@MauricioCassemiro",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@FabianGWilliams",
+      "status": "ok",
+      "shorts": 7
+    },
+    {
+      "handle": "@365ITPros",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@SuperExcel.online",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@CRMHeidi",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@BrightMindsHub24",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@SkillsBuildSecurity",
+      "status": "ok",
+      "shorts": 6
+    },
+    {
+      "handle": "@DataUniverseBI",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@tripearltech",
+      "status": "ok",
+      "shorts": 14
+    },
+    {
+      "handle": "@proMX_Microsoft_Partner",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@tw-waytek",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MSD365Community",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@LearnPowerPlatformWithAbhinav",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@StoneridgeSoftware",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@new2m365",
+      "status": "ok",
+      "shorts": 19
+    },
+    {
+      "handle": "@ConsultNTCTech",
+      "status": "ok",
+      "shorts": 4
+    },
+    {
+      "handle": "@labyrinth_it",
+      "status": "ok",
+      "shorts": 13
+    },
+    {
+      "handle": "@Getsharepoint",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@TechByTosh",
+      "status": "ok",
+      "shorts": 28
+    },
+    {
+      "handle": "@C5Insight",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MicrosoftDynamics365BC",
+      "status": "ok",
+      "shorts": 16
+    },
+    {
+      "handle": "@RobQuickendenMVP",
+      "status": "ok",
+      "shorts": 12
+    },
+    {
+      "handle": "@thecloudgeezer",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Dynamics365Unboxed",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@FlowJoeVideos",
+      "status": "ok",
+      "shorts": 25
+    },
+    {
+      "handle": "@Scott-Gaines",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@peterramer",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@cluedin6313",
+      "status": "ok",
+      "shorts": 17
+    },
+    {
+      "handle": "@auscomp",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@pscinc.1996",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@stravatechgroup",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@Tiyani365",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@OfficeSolutionsPro",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@microsoftdynamics365custom6",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@ESPC_Community",
+      "status": "ok",
+      "shorts": 27
+    },
+    {
+      "handle": "@Warner-Digital",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@JenoneC",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@TheAdmin365",
+      "status": "ok",
+      "shorts": 15
+    },
+    {
+      "handle": "@JapanModernWorkConference",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@abm4975",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@CollaborationKernel",
+      "status": "ok",
+      "shorts": 26
+    },
+    {
+      "handle": "@365assistdarrenlutchner9",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@ITPROTeams",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@loconam",
+      "status": "ok",
+      "shorts": 13
+    },
+    {
+      "handle": "@msppm9930",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MatKjeldsen",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@freshintranet",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@JayFitzhenry",
+      "status": "ok",
+      "shorts": 5
+    },
+    {
+      "handle": "@KerstinPaeplow-LoveYourOffice",
+      "status": "ok",
+      "shorts": 8
+    },
+    {
+      "handle": "@afesojosephjnr5620",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@yourownkpi",
+      "status": "ok",
+      "shorts": 5
+    },
+    {
+      "handle": "@technologiate",
+      "status": "ok",
+      "shorts": 29
+    },
+    {
+      "handle": "@tomvideo2brain",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@Solutionm8",
+      "status": "ok",
+      "shorts": 15
+    },
+    {
+      "handle": "@AnalyticswithNags",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@sharepointempower",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@HeatherMajors",
+      "status": "ok",
+      "shorts": 20
+    },
+    {
+      "handle": "@ConnectedByTech",
+      "status": "ok",
+      "shorts": 5
+    },
+    {
+      "handle": "@pivotalstats",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@OneNoteObsessed",
+      "status": "ok",
+      "shorts": 24
+    },
+    {
+      "handle": "@SharePointWizard",
+      "status": "ok",
+      "shorts": 4
+    },
+    {
+      "handle": "@Andrew_Connell",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ForesightBI",
+      "status": "ok",
+      "shorts": 6
+    },
+    {
+      "handle": "@TrackingTimePRO",
+      "status": "ok",
+      "shorts": 8
+    },
+    {
+      "handle": "@jadhav_ravi_oo7",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@paulomalley",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@TheDigitalLearningConsultant",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@jibbsautomations",
+      "status": "ok",
+      "shorts": 3
+    },
+    {
+      "handle": "@informationexp",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@WindowsInsiderProgramOfficial",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@chandoo_",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@SuperSimple365",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@FabricFrontiers",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@SolutionsAbroad",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@steventhawe",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@bi-ome",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@jenuinestudios",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@directorcia",
+      "status": "ok",
+      "shorts": 13
+    },
+    {
+      "handle": "@powerplatformboost",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ThePlannerPortfolio",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@PowerBIPro",
+      "status": "ok",
+      "shorts": 15
+    },
+    {
+      "handle": "@Hougaard",
+      "status": "ok",
+      "shorts": 4
+    },
+    {
+      "handle": "@jasondavidsondata",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@StephMarshall",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@AIgnostic",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@AGuideToCloud",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@pwshisfun",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@msftsecresponse",
+      "status": "ok",
+      "shorts": 15
+    },
+    {
+      "handle": "@efficientapp",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Rishansolutions",
+      "status": "ok",
+      "shorts": 24
+    },
+    {
+      "handle": "@thesharepointhelpdesk",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@sue_bayes",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MissionComputers",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@DropMaterializedView",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@DeShonClark",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@OmidBI",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@aqltechnologies",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@aucklandpowerplatformuserg55",
+      "status": "ok",
+      "shorts": 4
+    },
+    {
+      "handle": "@automatewithdeenu",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@alifconsulting",
+      "status": "ok",
+      "shorts": 24
+    },
+    {
+      "handle": "@powerplatformplace",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@BizzInnovate",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@kpassadis",
+      "status": "ok",
+      "shorts": 5
+    },
+    {
+      "handle": "@echolocity",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@Xerillion",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@365traininghub2",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@UTDInfoTech",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ExcelU",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@TheAnalystNik",
+      "status": "ok",
+      "shorts": 7
+    },
+    {
+      "handle": "@dex.1005",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@TechwithSeena-l1e",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@Sharegate",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MyOnlineTrainingHub",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@PowerAppsGuy",
+      "status": "ok",
+      "shorts": 16
+    },
+    {
+      "handle": "@AIBIBro",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@aldridge1402",
+      "status": "ok",
+      "shorts": 10
+    },
+    {
+      "handle": "@launchexcel",
+      "status": "ok",
+      "shorts": 5
+    },
+    {
+      "handle": "@Contentformula",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@Office365Concepts",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@dreyMSFT",
+      "status": "ok",
+      "shorts": 15
+    },
+    {
+      "handle": "@kcm365usergroup4",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@buckleyplanet",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@PowerPlatform2024",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@jumpto365",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@THEsecurityinsights",
+      "status": "ok",
+      "shorts": 12
+    },
+    {
+      "handle": "@learnwithlokeshlalwani",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ChorusCo",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@M365Philly",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@gravityunionecm",
+      "status": "ok",
+      "shorts": 10
+    },
+    {
+      "handle": "@GovBizApps",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@高田弘介のクラウド活用塾",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@must_it",
+      "status": "ok",
+      "shorts": 18
+    },
+    {
+      "handle": "@Power_Platform",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@IT-ToolGakusyu",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@TechTripChannel",
+      "status": "ok",
+      "shorts": 29
+    },
+    {
+      "handle": "@PAITGroup",
+      "status": "ok",
+      "shorts": 7
+    },
+    {
+      "handle": "@JapanPowerPlatformUserGroup",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@powertrain4991",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@ramonck",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@CTCProductivity",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@BrightWorkTV",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@johnsears4440",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MandK365",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MyExcelOnline",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Onetastic4ON",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@WorkplaceBuddy",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@CegekaBusinessSolutions",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@PKestenholz",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@emelielindstroem",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@microsoftmodernworkwebinar5494",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@NateChamberlain",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@M365Voice",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@O365Eh",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@m365chicago",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@microsoftitpros-australia",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@Practical365",
+      "status": "ok",
+      "shorts": 12
+    },
+    {
+      "handle": "@ExcelVbaIsFun",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@OutlookOneNote",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@ExcelwithBusiness",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MicrosoftTeamsIn20",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@Unplug-IT",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@KimPandas",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@PPMWorks",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@PowerPlatConf",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@peterrisingM365",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@DeployJeremy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@incrediskillPPT",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@PowerPlatformU",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@AldoJames",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ScottDurow",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@Microsoft365inPractice",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@itstelecominc",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@youseful_copilot",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MSFT.Copilot",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@PaulieM",
+      "status": "ok",
+      "shorts": 3
+    },
+    {
+      "handle": "@DynamicsDojo",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@VigneshGanesan",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@PowerAppsTutorial",
+      "status": "ok",
+      "shorts": 8
+    },
+    {
+      "handle": "@ITProjectManagers",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@oneskill_ppt",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@virtual_school",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftAustralia",
+      "status": "ok",
+      "shorts": 10
+    },
+    {
+      "handle": "@themissexcel",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@excellerTV",
+      "status": "ok",
+      "shorts": 20
+    },
+    {
+      "handle": "@BIConsultingPro",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ExceljetNet",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@rapidcircleyt",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ChrisMenardTraining",
+      "status": "ok",
+      "shorts": 3
+    },
+    {
+      "handle": "@datalab365",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@iamdhruvinshah",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@andyandricho",
+      "status": "ok",
+      "shorts": 15
+    },
+    {
+      "handle": "@DawnMonroeTraining",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@Productive_Tech",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@Valtoit",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@szymonbochniak",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@sympraxisc",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Tex-IT-2024",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@voxtus",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@nextlevelpowerbireports",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@SteveKnutsonNZ",
+      "status": "ok",
+      "shorts": 14
+    },
+    {
+      "handle": "@toluvictor",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@ProductivityCoach",
+      "status": "ok",
+      "shorts": 10
+    },
+    {
+      "handle": "@geekfujiwara",
+      "status": "ok",
+      "shorts": 9
+    },
+    {
+      "handle": "@msexcelesports",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@excelisfun",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@OzduSoleilDATA",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@LeilaGharani",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftSecurityCommunity",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@OntargIT",
+      "status": "ok",
+      "shorts": 6
+    },
+    {
+      "handle": "@m365copilotbiz",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MicrosoftPowerAutomate",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MicrosoftPowerApps",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MicrosoftCopilotStudio",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@AndyHuneycutt",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MicrosoftTeams",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftSecurity",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@ThisWeekinIT",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@AleksiPartanenTech",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@AIProductivityCoach",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@LearningandTechnology",
+      "status": "ok",
+      "shorts": 29
+    },
+    {
+      "handle": "@Your365Guide",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Oppadu",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@wariowwario",
+      "status": "ok",
+      "shorts": 29
+    },
+    {
+      "handle": "@RafsanHuseynov",
+      "status": "ok",
+      "shorts": 7
+    },
+    {
+      "handle": "@M365Experience",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@thedevopsrunner",
+      "status": "ok",
+      "shorts": 3
+    },
+    {
+      "handle": "@ShanesCows",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftPowerBI",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@DamoBird365",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@TheCopilotConnection",
+      "status": "ok",
+      "shorts": 23
+    },
+    {
+      "handle": "@MSFTMechanics",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@AprilDunnam",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@brightideasagency",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@9expert",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@RezaDorrani",
+      "status": "ok",
+      "shorts": 8
+    },
+    {
+      "handle": "@Home365",
+      "status": "ok",
+      "shorts": 6
+    },
+    {
+      "handle": "@Excelmacromastery",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@bkamp_ai",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@PragmaticWorksAIAcademy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@CollabMoore",
+      "status": "ok",
+      "shorts": 23
+    },
+    {
+      "handle": "@PresentationProcess",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@머니몬스터",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Academy365-Dan",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@PorcuBI",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@VladTalksTech",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@엑셀",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@MicrosoftExpertZoneUKI",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@SharePoint_Dougie",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@GitHub",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@GuyInACube",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@getrubix",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@CallThatGirl",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@LeaDavid",
+      "status": "ok",
+      "shorts": 13
+    },
+    {
+      "handle": "@CareerBoostWithPowerBIandAI",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@windowsweekly",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@SusanthSutheesh",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@m365techhelp",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@kbworks_eu",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@exaltitude",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@yourcfoguy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@Microsoft365Developer",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@jackrowbothamAI",
+      "status": "ok",
+      "shorts": 5
+    },
+    {
+      "handle": "@Powercademy",
+      "status": "ok",
+      "shorts": 6
+    },
+    {
+      "handle": "@365DeepDive",
+      "status": "ok",
+      "shorts": 13
+    },
+    {
+      "handle": "@googleworkspace",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@TeamsPhoneCommUnity",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@MicrosoftTechy",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@office365pulse",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@TeamCopilot",
+      "status": "ok",
+      "shorts": 21
+    },
+    {
+      "handle": "@ProductivityPowerHour",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@thesoftwarepro",
+      "status": "ok",
+      "shorts": 0
+    },
+    {
+      "handle": "@iglutech",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@GrahamHosking",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@WonderLaura",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@CollaborationCoach",
+      "status": "ok",
+      "shorts": 1
+    },
+    {
+      "handle": "@marque360",
+      "status": "ok",
+      "shorts": 2
+    },
+    {
+      "handle": "@datatutorials1",
+      "status": "ok",
+      "shorts": 30
+    },
+    {
+      "handle": "@AndyMaloneMVP",
+      "status": "ok",
+      "shorts": 30
+    }
+  ]
+}

@@ -63,7 +63,29 @@ npm run test:browser
 
 채널 표시·숨김 추가 스키마는 `supabase/migrations/20261212055100_channel_visibility.sql`입니다. 채널 공개 상태는 `ms_library_channels.is_visible`에 저장하며 관리자 전용 API에서만 바꿀 수 있습니다. 공개 카탈로그와 직접 테이블 조회 모두 RLS로 숨긴 채널과 해당 영상을 제외합니다.
 
-## 영상 갱신
+## 쇼츠 라이브러리와 채널 신청
+
+쇼츠 메뉴는 `#shorts`, 신청 페이지는 `#requests`, 관리자 신청 검토는 `#admin?tab=requests`입니다. 쇼츠는 YouTube 채널의 **Shorts 탭**에서 확인된 영상으로 분류하며 길이나 제목만으로 추정하지 않습니다. 최초 수집은 411개 등록 채널을 확인해 311개 채널의 최근 쇼츠 6,379개를 확보했습니다(채널별 최대 30개). 쇼츠가 없는 채널은 제외됩니다. 관리자 **쇼츠 관리**에서 검색 및 개별 보이기·숨기기를 처리합니다. 부모 채널의 숨김·삭제 정책과 개별 영상 설정 보존은 롱폼과 동일합니다.
+
+```sh
+node scripts/collect-public-shorts.mjs
+npm run build
+npm run test:requests
+```
+
+수집기는 실패한 채널의 기존 데이터를 보존하고 채널 ID 주소로 재시도합니다. `data/shorts-collection-report.json`에서 수집 결과를 확인합니다. 수집은 위 명령으로 실행하는 스냅샷 방식이며 자동 주기 수집은 설정하지 않았습니다. 빌드한 `channels/data/shorts-*.json`과 `channels/catalog.json`을 GitHub에 보관하며, 로컬 데이터는 `node scripts/restore-snapshot.cjs`로 복원합니다. 운영 Supabase 반영용 `node scripts/shorts-upload.cjs 0`은 500건씩 SQL을 출력하며 서비스 권한으로 실행해야 합니다. 공개·숨김 설정은 갱신하지 않습니다. 다음 배치는 500, 1000 순입니다.
+
+신청자는 기존 이메일 OTP로 인증하고 로그인해야 합니다. 서버는 실제 `auth.users.email_confirmed_at`과 신청자 ID를 검사하고 이메일을 서버에서 가져옵니다. 채널 운영·관리 권한을 확인하는 체크와 신청 사유가 필수이며 이메일 인증만으로 채널 소유권이 입증되지는 않습니다. 모든 신청자의 동일 정규화 핸들에 대해 신청일 기준 **한국 시간의 달력 1개월**을 적용합니다. 핸들의 대소문자·Unicode NFC와 URL 탭/쿼리 표기 차이를 정리하며, 검토 중에는 기간이 지나도 중복 신청을 받지 않습니다. 신청자는 본인 내역만 볼 수 있습니다.
+
+승인 시 추가·삭제·숨김 변경과 처리 결과·메일 발송 대기를 한 트랜잭션으로 저장합니다. 삭제됐던 채널의 추가 승인은 기존 채널을 복구하고 표시하며 개별 영상 설정은 유지합니다. 반려 사유는 필수이고 신청자 결과 메일과 내역에 그대로 포함됩니다. 신청 접수 알림은 기본 관리자 `kyoungsoo@futureworkers.club`, 결과 메일은 인증된 신청 이메일로 보냅니다. 관리자는 처리 완료된 신청의 **결과 메일 다시 보내기**를 사용할 수 있습니다.
+
+메일 발송은 비공개 outbox → 매분 Cron → `channel-request-mail` Edge Function → 기존 Resend 설정을 사용합니다. 비밀은 Vault와 서버 환경에만 저장합니다. Edge Function은 전용 비밀 헤더와 서비스 전용 RPC로 인증합니다. 임대·최대 8회 재시도·23시간 제한과 Resend idempotency 키로 중복 발송을 억제합니다. 화면의 ‘발송 완료’는 메일 서비스의 접수 완료이며 수신함 도착을 의미하지 않습니다. 발송 실패 시 처리 결과는 보존되고 관리자가 재발송할 수 있습니다.
+
+신규 스키마는 `channel_requests`, `channel_request_mail_worker`, `shorts_library` 마이그레이션에 있습니다. `npm test`는 권한·개인 내역 격리·한 달 제한·승인 원자성·반려 내용·메일 임대/재시도·쇼츠 분리 관리를 확인하며, `npm run test:requests`는 실제 Chrome의 신청·처리·재신청 차단·쇼츠 재생·숨김·모바일·로그아웃 후 개인정보 제거를 검증합니다.
+
+메일 처리 참고: [Supabase 이메일](https://supabase.com/docs/guides/functions/examples/send-emails), [Edge Function 스케줄](https://supabase.com/docs/guides/functions/schedule-functions), [Resend 중복 방지](https://resend.com/docs/dashboard/emails/idempotency-keys).
+
+## 롱폼 영상 갱신
 
 API 키 없이 공개 영상 탭의 최근 목록을 재수집하려면 아래 명령을 실행합니다. 전체 채널을 재수집하며 실패한 채널의 기존 영상은 보존합니다.
 

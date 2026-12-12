@@ -11,9 +11,13 @@ async function createFixture(){
  await db.query(`insert into public.ms_library_videos(id,channel_id,data) select x->>'id',x->>'channel_id',x from jsonb_array_elements($1::jsonb) x`,[JSON.stringify(videos)]);
  await db.exec(fs.readFileSync('supabase/migrations/20261212052522_channel_library_admin.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261212055100_channel_visibility.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212060350_channel_requests.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212061336_shorts_library.sql','utf8'));
+ const shortsFile='data/shorts.json';const shorts=fs.existsSync(shortsFile)?JSON.parse(fs.readFileSync(shortsFile,'utf8')).slice(0,80):[];
+ for(const v of shorts)await db.query('insert into public.ms_library_videos(id,channel_id,data) values($1,$2,$3) on conflict(id) do update set data=excluded.data',[v.id,v.channel_id,JSON.stringify(v)]);
  let queue=Promise.resolve();
  const call=(name,args,uid)=>{const work=queue.then(async()=>{await db.exec(`reset role;set role ${uid?'authenticated':'anon'}`);await db.query(`select set_config('test.uid',$1,false)`,[uid||'']);if(!/^ms_library_[a-z_]+$/.test(name))throw new Error('Invalid RPC');const entries=Object.entries(args);for(const [k]of entries)if(!/^p_[a-z_]+$/.test(k))throw new Error('Invalid RPC argument');const sql=`select public.${name}(${entries.map(([k],i)=>`${k} => $${i+1}`).join(',')}) as value`;return (await db.query(sql,entries.map(([,v])=>v))).rows[0].value;});queue=work.catch(()=>{});return work;};
- return {db,call,channels,videos,close:()=>db.close()};
+ return {db,call,channels,videos,shorts,close:()=>db.close()};
 }
 async function mountFixture(page,fixture,uid=null){
  const context={uid};const filesRoot=path.resolve('dist');
@@ -26,7 +30,7 @@ async function mountFixture(page,fixture,uid=null){
   }
   if(url.hostname!=='channel-library.test')return route.abort();
   if(url.pathname==='/vendor/supabase.js'){
-   const profile=context.uid?{id:context.uid,email:context.uid===root?'kyoungsoo@futureworkers.club':'member@example.test'}:null;
+   const profile=context.uid?{id:context.uid,email:context.uid===root?'kyoungsoo@futureworkers.club':'member@example.test',email_confirmed_at:new Date().toISOString()}:null;
    return route.fulfill({contentType:'text/javascript',body:`window.supabase={createClient:()=>{let user=${JSON.stringify(profile)};return {auth:{getUser:async()=>({data:{user}}),onAuthStateChange:()=>{},signOut:async()=>{user=null;await fetch('https://fixture.supabase.test/signout');return {}; }},rpc:async(name,args={})=>{const r=await fetch('https://fixture.supabase.test/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)});const data=await r.json();return r.ok?{data}:{error:data};},from:()=>({select(){return this},eq(){return this},order(){return this},range:async()=>({data:[]}),upsert:async()=>({})})}}};`});
   }
   const file=path.join(filesRoot,url.pathname==='/'?'index.html':decodeURIComponent(url.pathname));if(!fs.existsSync(file))return route.fulfill({status:404,body:''});const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};return route.fulfill({contentType:mime[path.extname(file)]||'text/plain',body:fs.readFileSync(file)});
