@@ -41,7 +41,7 @@ npm run test:browser
 
 ## 저장 구조
 
-`ms_library_channels`와 `ms_library_videos`에 카탈로그를 저장합니다. 브라우저는 `ms_library_catalog_page` API로 현재 공개된 채널·영상을 조회합니다. 삭제된 채널과 숨긴 영상은 RLS에서 제외하며, 연결 실패 시 과거 스냅샷으로 돌아가지 않습니다. GitHub Pages의 정적 스냅샷은 원본 복원·수집용으로 보관합니다. 개인 기록은 `ms_library_state`의 `(user_id, item_key)`에 저장하며 RLS로 해당 계정만 조회·수정할 수 있습니다. 공개 API 키로 카탈로그를 수정할 수 없습니다.
+`ms_library_channels`와 `ms_library_videos`에 카탈로그를 저장합니다. 브라우저는 GitHub Pages의 경량 목록 캐시와 `ms_library_catalog_manifest` / `ms_library_catalog_delta`를 함께 사용합니다. 전체 영상 설명은 전송하지 않고 상세 화면을 열 때 `ms_library_video_detail`로 한 건만 조회합니다. 삭제된 채널과 숨긴 영상은 RLS에서 제외하며, 연결 실패 시 과거 스냅샷으로 돌아가지 않습니다. GitHub Pages의 정적 스냅샷은 원본 복원·수집용으로 보관합니다. 개인 기록은 `ms_library_state`의 `(user_id, item_key)`에 저장하며 RLS로 해당 계정만 조회·수정할 수 있습니다. 공개 API 키로 카탈로그를 수정할 수 없습니다.
 
 `config.public.json`에는 프로젝트 URL과 publishable 키만 들어갑니다. 서비스 역할 키와 YouTube API 키는 환경 변수로만 제공합니다. 기존 Ignite 데이터는 별도 테이블에 있습니다. 이 앱은 자체 로그인 저장소를 사용합니다.
 
@@ -109,3 +109,31 @@ npm run build
 서비스 역할 키가 있는 공식 API 동기화는 현재 Supabase에 등록된 활성 채널을 읽으므로 관리자가 추가한 채널도 수집 대상에 포함됩니다. 갱신 시 기존 채널 삭제·영상 공개 설정을 유지합니다. 데이터 동기화 결과는 공개 API에 바로 반영되며, 화면 코드 변경 시에만 GitHub Pages 재배포가 필요합니다.
 
 구현에 사용한 공식 문서: [YouTube 업로드 재생목록](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems), [Supabase 이메일 OTP](https://supabase.com/docs/reference/javascript/auth-signinwithotp), [코드 검증](https://supabase.com/docs/reference/javascript/auth-verifyotp).
+
+## 매일 03:00(KST) 자동 갱신 및 비용 제어
+
+[일일 작업](https://github.com/kyungso7/ignite-2026-learning-hub/actions/workflows/channel-library-daily.yml)은 UTC 18:00(한국시간 다음날 03:00)에 실행됩니다. 공개 저장소의 표준 Ubuntu runner를 사용하며 PC 실행 상태와 관계없이 동작합니다. GitHub 혼잡으로 예약 실행이 늦어질 수 있습니다. Actions의 Run workflow로 수동 실행할 수 있습니다. 실제 예약은 GitHub에 있으며 Codex/LLM 주기 작업을 호출하지 않습니다.
+
+RSS를 조건부 조회(ETag)하고 새 업로드가 있는 채널은 **롱폼과 쇼츠 탭을 모두** 확인합니다. RSS 장애 또는 빈 공통 피드가 반환되면 공개 영상·쇼츠 탭으로 전환하며 채널 ID와 원래 핸들 주소를 재시도합니다. 초기/변경 채널은 탭별 최근 최대 30개를 기존 기록에 병합합니다. RSS의 최근 업로드 범위와 탭의 최근 30개를 넘는 과거 이력은 보장하지 않습니다. 실패 채널의 기존 기록, 숨김·삭제 상태, 개인 학습 기록을 유지합니다.
+
+YouTube Data API(search.list 포함)는 호출하지 않으므로 해당 API 할당량 소비는 **0**이며 별도 API 키를 등록하지 않습니다. GitHub Actions OIDC 서명을 Edge Function에서 검증하고 저장소 ID·소유자 ID·main 브랜치·워크플로·audience·만료를 고정합니다. Supabase 서비스 키를 GitHub Secrets나 브라우저로 복사하지 않습니다. 수집은 최대 2,000채널·6,000 HTTP 요청·25분으로 제한하고, 전체 실패 또는 실패율이 높으면 이전 게시본을 유지합니다.
+
+새 캐시는 공개 영상의 ID·제목·썸네일·분류·게시일 등 카드 필드만 담습니다. 설명과 반복되는 채널 정보는 제외합니다. GitHub Pages의 CDN/브라우저 캐시에서 목록을 받고 Supabase에서는 작은 공개 상태와 변경분만 조회합니다. 공개 상태 조회에 실패하면 과거 공개 캐시로 되돌아가지 않습니다. 관리자의 숨김·복구·새 채널 등록은 일일 배포를 기다리지 않고 반영됩니다.
+
+로고·배너는 채널 페이지의 실제 YouTube CDN URL(yt3.googleusercontent.com / yt3.ggpht.com)만 기록합니다. 이미지 파일은 복사하지 않습니다. 영상 썸네일도 i.ytimg.com을 직접 참조하며 Supabase Storage를 사용하지 않습니다. 로고 로딩 실패 시 이니셜, 배너 부재·실패 시 기존 배경을 표시합니다.
+
+작업 결과는 channels/sync-report.json, 조건부 수집 상태는 channels/sync-state.json, 경량 공개 캐시는 channels/catalog-cache.json 및 channels/cache/cards-*.json에 보관합니다. 자동 커밋 후 Pages Build API를 명시적으로 호출해 GITHUB_TOKEN 커밋도 게시되게 합니다.
+
+영상 상세는 클릭 즉시 YouTube 재생기를 로딩하고 한국어 자막을 우선 요청합니다. 하단에는 설정 → 자막 → 한국어/자동 번역과 설정 → 오디오 트랙 → 한국어를 안내합니다. 오디오 트랙과 자막은 영상별 제공 여부에 따르며 브라우저 정책에 따라 자동 재생이 제한될 수 있습니다.
+
+공식 참고: [GitHub Actions 무료 범위](https://docs.github.com/en/actions/concepts/billing-and-usage), [예약 시간과 지연](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), [YouTube 피드](https://developers.google.com/youtube/data/guides/push_notifications), [재생기 파라미터](https://developers.google.com/youtube/player_parameters), [한국어 자막](https://support.google.com/youtube/answer/100078?hl=ko), [오디오 트랙](https://support.google.com/youtube/answer/13339776?hl=ko).
+
+## 한국어 번역 제목과 한영 검색
+
+원제목은 data.title / title_original에 보존하고, 번역은 data.title_ko / title_ko에 저장합니다. title_original과 title_ko 컬럼은 JSON 데이터와 자동으로 일치하는 저장 생성 컬럼입니다. 영어 채널의 영어 제목을 최초 번역하고 일일 수집 시 새 제목과 변경된 제목만 번역합니다. 원제목이 바뀌면 이전 번역을 제거하고 다시 번역하며, 저장 시에도 원제목 일치를 검사합니다. 목록·쇼츠·상세·관리자에는 한국어 제목 (원제목)을 표시합니다. 검색은 두 제목을 함께 인덱싱하고 제품명 한영 별칭·대소문자·Unicode·띄어쓰기를 정리합니다. 검색할 때 별도의 번역 API를 호출하지 않습니다.
+
+무료 공개 번역 경로 translate.googleapis.com을 사용하며 공개 영상 제목만 전송합니다. 이는 보장된 유료 Cloud Translation API가 아니므로 사용 제한이나 응답 변경이 있을 수 있습니다. 20개 이하·URL 길이 제한·요청 간 간격·재시도·실행당 최대 1,500요청으로 제한합니다. 실패 시 원제목을 보존하고 다음 작업에서 미번역 제목을 다시 시도합니다. 번역 결과 개수가 맞지 않으면 저장하지 않습니다. 유료 API, 결제 계정, 모델 API 키를 추가하지 않습니다. 번역은 기계 번역이므로 기술 용어에 오역이 있을 수 있습니다.
+
+## 카드에서 바로 관리
+
+인증된 관리자에게만 채널 파인더·영상·쇼츠 카드에 숨김·삭제 버튼이 표시됩니다. 확인 창을 거쳐 처리하며 일반 방문자와 회원에게는 버튼이 나오지 않습니다. 영상 삭제는 deleted_at으로 처리하고 관리자 영상/쇼츠 관리의 ‘삭제된 영상’ 필터에서 복구할 수 있습니다. 복구 시 기존 표시·숨김 설정을 유지합니다. 매일 수집·번역은 삭제/숨김을 되돌리지 않습니다. 카탈로그 캐시도 작은 상태 조회를 통해 즉시 제외합니다.

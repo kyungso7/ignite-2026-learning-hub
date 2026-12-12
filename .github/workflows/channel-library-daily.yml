@@ -1,0 +1,47 @@
+name: Daily Channel Library sync
+on:
+  schedule:
+    - cron: '0 18 * * *' # 03:00 Asia/Seoul on the following calendar day
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/channel-library-daily.yml'
+      - 'channel-library/scripts/daily-sync.mjs'
+      - 'channel-library/scripts/daily-collector.mjs'
+      - 'channel-library/scripts/rss-parser.mjs'
+      - 'channel-library/scripts/channel-page.mjs'
+permissions:
+  contents: write
+  id-token: write
+  pages: write
+concurrency:
+  group: channel-library-daily
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.repository == 'kyungso7/ignite-2026-learning-hub' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Collect RSS, long-form videos, Shorts and avatar URLs
+        run: node channel-library/scripts/daily-sync.mjs
+      - name: Save public cache and request Pages deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add channels/catalog-cache.json channels/cache channels/sync-state.json channels/sync-report.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh daily channel, video and Shorts catalog'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          gh api --method POST repos/kyungso7/ignite-2026-learning-hub/pages/builds --silent

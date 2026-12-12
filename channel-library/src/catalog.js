@@ -10,12 +10,31 @@ const rules = [
  ['Windows',/\bwindows\b|surface/i],
 ];
 export function classify(text) {return rules.filter(([,rule])=>rule.test(text)).map(([topic])=>topic);}
+export function videoTitle(item){return item.title_ko&&item.title_ko!==item.title?`${item.title_ko} (${item.title})`:item.title;}
+export function normalizeSearch(value=''){
+ let s=String(value).normalize('NFKC').toLowerCase();
+ for(const [pattern,word]of [
+  [/코파일럿\s*스튜디오|copilot\s*studio/g,'copilotstudio'],[/코파일[럿롯]|copilot/g,'copilot'],
+  [/마이크로소프트\s*365|microsoft\s*365|\bm365\b|\bms365\b|office\s*365|오피스\s*365/g,'microsoft365'],
+  [/파워\s*플랫폼|power\s*platform/g,'powerplatform'],[/파워\s*앱스?|power\s*apps/g,'powerapps'],
+  [/파워\s*오토메이트|power\s*automate/g,'powerautomate'],[/파워\s*비아이|파워\s*bi|power\s*bi/g,'powerbi'],
+  [/팀즈|팀스|\bteams\b/g,'teams'],[/셰어포인트|쉐어포인트|sharepoint/g,'sharepoint'],[/애저|\bazure\b/g,'azure'],
+  [/엑셀|\bexcel\b/g,'excel'],[/아웃룩|\boutlook\b/g,'outlook'],[/파워포인트|power\s*point/g,'powerpoint'],[/에이전트|\bagents?\b/g,'agent']
+ ])s=s.replace(pattern,word);
+ return s.replace(/[()\[\]{}:;,!?·｜|/\\“”"'’‘_-]/g,' ').replace(/\s+/g,' ').trim();
+}
+const searchCache=new WeakMap();
 export function searchItems(items,{query='',topic='',language='',kind='',channel='',savedOnly=false,saved={}}={}) {
- const terms=query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
- return items.filter(item=>(!topic||item.topics.includes(topic))&&(!language||item.language===language)&&(!kind||item.kind===kind)&&(!channel||item.channel_handle===channel)&&(!savedOnly||saved[item.key])&&terms.every(term=>[item.name,item.title,item.handle,item.channel_name,item.description,...item.topics].filter(Boolean).join(' ').toLocaleLowerCase().includes(term)));
+ const terms=normalizeSearch(query).split(/\s+/).filter(Boolean);
+ return items.filter(item=>{
+  if(topic&&!item.topics.includes(topic)||language&&item.language!==language||kind&&item.kind!==kind||channel&&item.channel_handle!==channel||savedOnly&&!saved[item.key])return false;
+  const raw=[item.name,item.title_ko,item.title,item.handle,item.channel_name,item.description,...item.topics].filter(Boolean).join(' ');let indexed=searchCache.get(item);
+  if(!indexed||indexed.raw!==raw){const text=normalizeSearch(raw);indexed={raw,text,compact:text.replace(/\s/g,'')};searchCache.set(item,indexed);}
+  return terms.every(term=>indexed.text.includes(term)||indexed.compact.includes(term));
+ });
 }
 export function sortItems(items,sort='recommended') {
- return [...items].sort((a,b)=>sort==='name'?(a.name||a.title).localeCompare(b.name||b.title,'ko'):sort==='newest'?(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0):sort==='popular'?(b.subscriber_count||b.views||0)-(a.subscriber_count||a.views||0):(b.rank||0)-(a.rank||0));
+ return [...items].sort((a,b)=>sort==='name'?(a.name||a.title_ko||a.title).localeCompare(b.name||b.title_ko||b.title,'ko'):sort==='newest'?(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0):sort==='popular'?(b.subscriber_count||b.views||0)-(a.subscriber_count||a.views||0):(b.rank||0)-(a.rank||0));
 }
 export function parseDuration(value='') {
  const m=value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return m?Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0):0;

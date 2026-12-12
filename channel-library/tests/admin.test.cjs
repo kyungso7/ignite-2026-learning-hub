@@ -58,10 +58,9 @@ test('admin APIs enforce verified roles, protect the primary admin, filter publi
  await as('anon');const first=await rpc('ms_library_catalog_page',[0,1000]),second=await rpc('ms_library_catalog_page',[1000,1000]);assert.equal(first.total,1003);assert.equal(first.videos.length,1000);assert.equal(second.videos.length,3);
  await db.close();
 });
-test('live catalog loads all server pages and fails on partial or changing responses',async()=>{
- const {loadLiveCatalog}=await import('../src/live-catalog.js');const videos=Array.from({length:2002},(_,i)=>({id:String(i)}));
- const client={rpc:async(_,args)=>({data:{channels:args.p_offset===0?[{id:'@a'}]:[],videos:videos.slice(args.p_offset,args.p_offset+1000),total:videos.length}})};
- assert.equal((await loadLiveCatalog(client)).videos.length,2002);
- await assert.rejects(loadLiveCatalog({rpc:async()=>({error:{message:'Server unavailable'}})}));
- await assert.rejects(loadLiveCatalog({rpc:async()=>({data:{channels:[],videos:[],total:12}})}),/변경/);
+test('cached catalog applies live exclusions and fails closed when moderation cannot be checked',async()=>{
+ const {loadLiveCatalog}=await import('../src/live-catalog.js');const snapshot={schema:1,snapshot_at:'2026-01-01T00:00:00Z',channels:[{id:'@a',handle:'@a',topics:['Copilot'],name:'A'}],video_files:['cache/cards-aaaaaaaaaaaa-000.json']};const fetcher=async p=>({ok:true,json:async()=>p.includes('catalog-cache')?snapshot:[{id:'abcdefghijk',channel_id:'@a',title:'Video',topics:['Copilot']}]});
+ const client={rpc:async()=>({data:{version:'1',changed_count:0,changed_channels:0,excluded_channels:[],excluded_videos:[],video_count:1}})};assert.equal((await loadLiveCatalog(client,{}, {fetcher})).videos.length,1);
+ const hidden={rpc:async()=>({data:{version:'2',changed_count:0,changed_channels:0,excluded_channels:[],excluded_videos:['abcdefghijk'],video_count:0}})};assert.equal((await loadLiveCatalog(hidden,{}, {fetcher})).videos.length,0);
+ await assert.rejects(loadLiveCatalog({rpc:async()=>({error:new Error('Server unavailable')})},{},{fetcher}),/Server/);
 });

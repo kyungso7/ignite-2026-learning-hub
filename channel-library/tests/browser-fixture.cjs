@@ -1,7 +1,7 @@
 const fs=require('node:fs');const path=require('node:path');const {PGlite}=require('@electric-sql/pglite');
 const root='00000000-0000-0000-0000-000000000001',member='00000000-0000-0000-0000-000000000002';
 async function createFixture(){
- const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
+ const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
  create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,created_at timestamptz default now(),last_sign_in_at timestamptz,deleted_at timestamptz);
  create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to authenticated;
  insert into auth.users(id,email,email_confirmed_at) values('${root}','kyoungsoo@futureworkers.club',now()),('${member}','member@example.test',now());`);
@@ -15,6 +15,10 @@ async function createFixture(){
  await db.exec(fs.readFileSync('supabase/migrations/20261212061336_shorts_library.sql','utf8'));
  const shortsFile='data/shorts.json';const shorts=fs.existsSync(shortsFile)?JSON.parse(fs.readFileSync(shortsFile,'utf8')).slice(0,80):[];
  for(const v of shorts)await db.query('insert into public.ms_library_videos(id,channel_id,data) values($1,$2,$3) on conflict(id) do update set data=excluded.data',[v.id,v.channel_id,JSON.stringify(v)]);
+ await db.exec(fs.readFileSync('supabase/migrations/20261212063600_daily_sync_and_catalog_cache.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212065739_preserve_daily_video_descriptions.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212070556_bilingual_video_titles.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212072831_inline_catalog_moderation.sql','utf8'));
  let queue=Promise.resolve();
  const call=(name,args,uid)=>{const work=queue.then(async()=>{await db.exec(`reset role;set role ${uid?'authenticated':'anon'}`);await db.query(`select set_config('test.uid',$1,false)`,[uid||'']);if(!/^ms_library_[a-z_]+$/.test(name))throw new Error('Invalid RPC');const entries=Object.entries(args);for(const [k]of entries)if(!/^p_[a-z_]+$/.test(k))throw new Error('Invalid RPC argument');const sql=`select public.${name}(${entries.map(([k],i)=>`${k} => $${i+1}`).join(',')}) as value`;return (await db.query(sql,entries.map(([,v])=>v))).rows[0].value;});queue=work.catch(()=>{});return work;};
  return {db,call,channels,videos,shorts,close:()=>db.close()};
@@ -29,6 +33,7 @@ async function mountFixture(page,fixture,uid=null){
    catch(e){return route.fulfill({status:403,json:{message:e.message,code:e.code||'P0001'}});}
   }
   if(url.hostname!=='channel-library.test')return route.abort();
+  if(url.pathname==='/catalog-cache.json')return route.fulfill({json:{schema:1,snapshot_at:'1970-01-01T00:00:00Z',channels:[],video_files:[],meta:{}}});
   if(url.pathname==='/vendor/supabase.js'){
    const profile=context.uid?{id:context.uid,email:context.uid===root?'kyoungsoo@futureworkers.club':'member@example.test',email_confirmed_at:new Date().toISOString()}:null;
    return route.fulfill({contentType:'text/javascript',body:`window.supabase={createClient:()=>{let user=${JSON.stringify(profile)};return {auth:{getUser:async()=>({data:{user}}),onAuthStateChange:()=>{},signOut:async()=>{user=null;await fetch('https://fixture.supabase.test/signout');return {}; }},rpc:async(name,args={})=>{const r=await fetch('https://fixture.supabase.test/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)});const data=await r.json();return r.ok?{data}:{error:data};},from:()=>({select(){return this},eq(){return this},order(){return this},range:async()=>({data:[]}),upsert:async()=>({})})}}};`});
@@ -38,3 +43,4 @@ async function mountFixture(page,fixture,uid=null){
  return context;
 }
 module.exports={createFixture,mountFixture,root,member};
+

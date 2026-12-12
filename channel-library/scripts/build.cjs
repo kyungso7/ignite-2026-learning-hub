@@ -20,4 +20,6 @@ if(!config.url && fs.existsSync(path.join(root,'config.public.json')))config=JSO
 if(config.url&&!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url))throw new Error('Invalid public Supabase URL');
 if(config.key&&!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(config.key))throw new Error('Only a Supabase publishable key may be embedded');
 fs.writeFileSync(path.join(out,'config.json'),JSON.stringify(config));fs.writeFileSync(path.join(out,'.nojekyll'),'');
+const cacheSource=fs.existsSync(path.join(root,'data/catalog-cache.json'))?path.join(root,'data'):path.resolve(root,'../channels');
+if(fs.existsSync(path.join(cacheSource,'catalog-cache.json'))){const cached=JSON.parse(fs.readFileSync(path.join(cacheSource,'catalog-cache.json'),'utf8'));fs.copyFileSync(path.join(cacheSource,'catalog-cache.json'),path.join(out,'catalog-cache.json'));fs.mkdirSync(path.join(out,'cache'),{recursive:true});for(const file of cached.video_files){if(!/^cache\/cards-[a-f0-9]{12}-\d{3,4}\.json$/.test(file))throw new Error('Invalid cache file');fs.copyFileSync(path.join(cacheSource,file),path.join(out,file));}}
 console.log(`Built ${channels.length} channels, ${videos.length} videos and ${shorts.length} Shorts to ${out}`);
