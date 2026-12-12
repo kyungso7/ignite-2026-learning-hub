@@ -7,26 +7,34 @@ export function extractHashtags(description=''){
  return tags;
 }
 
-// Read only public player JSON. No video, audio, thumbnails or cookies are downloaded.
+export function descriptionFromWatchData(data,id){
+ if(data?.currentVideoEndpoint?.watchEndpoint?.videoId!==id)return undefined;
+ const main=data.contents?.twoColumnWatchNextResults?.results?.results?.contents||[];
+ for(const row of main){const info=row.videoSecondaryInfoRenderer;if(!info)continue;const text=info.attributedDescription?.content??info.description?.simpleText??info.description?.runs?.map(r=>r.text).join('');if(typeof text==='string')return text;}
+ for(const panel of data.engagementPanels||[]){const items=panel.engagementPanelSectionListRenderer?.content?.structuredDescriptionContentRenderer?.items||[];for(const row of items){const text=row.expandableVideoDescriptionBodyRenderer?.attributedDescriptionBodyText?.content;if(typeof text==='string')return text;}}
+ return undefined;
+}
+function embeddedReader(name){
+ let value=null,start=-1,scan=0,searchFrom=0,depth=0,inString=false,escaped=false;
+ return html=>{
+  if(value)return value;
+  if(start<0){const marker=new RegExp('\\b'+name+'\\s*=\\s*','g');marker.lastIndex=searchFrom;const m=marker.exec(html);if(!m){searchFrom=Math.max(0,html.length-100);return null;}start=m.index+m[0].length;scan=start;}
+  for(;scan<html.length;scan++){const ch=html[scan];if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
+   if(ch==='"')inString=true;else if(ch==='{'||ch==='[')depth++;else if(ch==='}'||ch===']'){depth--;if(depth===0){value=JSON.parse(html.slice(start,scan+1));return value;}}
+  }
+  return null;
+ };
+}
+// Read public page JSON only. No media files or cookies are downloaded.
 export async function fetchVideoMetadata(item,{fetchImpl=fetch}={}){
  const locale=item.language==='ko'?'ko':'en';
  const response=await fetchImpl('https://www.youtube.com/watch?v='+encodeURIComponent(item.id)+'&hl='+locale,{headers:{'Accept-Language':locale==='ko'?'ko-KR,ko;q=0.9':'en-US,en;q=0.9'},signal:AbortSignal.timeout(20000)});
  if(!response.ok)throw Error('YouTube metadata HTTP '+response.status);
- let html='',start=-1,scan=0,searchFrom=0,depth=0,inString=false,escaped=false;
- const parse=chunk=>{
-  html+=chunk;if(html.length>4000000)throw Error('Video metadata page too large');
-  if(start<0){const marker=/\bytInitialPlayerResponse\s*=\s*/g;marker.lastIndex=searchFrom;const m=marker.exec(html);if(!m){searchFrom=Math.max(0,html.length-100);return null;}start=m.index+m[0].length;scan=start;}
-  for(;scan<html.length;scan++){
-   const ch=html[scan];if(inString){if(escaped)escaped=false;else if(ch==='\\')escaped=true;else if(ch==='"')inString=false;continue;}
-   if(ch==='"')inString=true;else if(ch==='{'||ch==='[')depth++;else if(ch==='}'||ch===']'){depth--;if(depth===0)return JSON.parse(html.slice(start,scan+1));}
-  }
-  return null;
- };
- let player=null;
- if(response.body?.getReader){const reader=response.body.getReader(),decoder=new TextDecoder();try{while(!player){const chunk=await reader.read();if(chunk.done){player=parse(decoder.decode());break;}player=parse(decoder.decode(chunk.value,{stream:true}));}}finally{await reader.cancel().catch(()=>{});}}
- else player=parse(await response.text());
- const details=player?.videoDetails;
- if(details?.videoId!==item.id||typeof details.shortDescription!=='string')throw Error('Full public description unavailable');
- if(details.shortDescription.length>10000)throw Error('Description too large');
- return {id:item.id,title_original:item.title,description:details.shortDescription,hashtags:extractHashtags(details.shortDescription)};
+ let html='',description,player=null,data=null;const readPlayer=embeddedReader('ytInitialPlayerResponse'),readData=embeddedReader('ytInitialData');
+ const parse=chunk=>{html+=chunk;if(html.length>8000000)throw Error('Video metadata page too large');player=readPlayer(html);if(player?.videoDetails?.videoId===item.id&&typeof player.videoDetails.shortDescription==='string')description=player.videoDetails.shortDescription;else{data=readData(html);description=descriptionFromWatchData(data,item.id);}};
+ if(response.body?.getReader){const reader=response.body.getReader(),decoder=new TextDecoder();try{while(description===undefined&&!(player&&data)){const chunk=await reader.read();if(chunk.done){parse(decoder.decode());break;}parse(decoder.decode(chunk.value,{stream:true}));}}finally{await reader.cancel().catch(()=>{});}}
+ else parse(await response.text());
+ if(typeof description!=='string')throw Error('Full public description unavailable (player='+String(player?.playabilityStatus?.status||'missing')+', watchData='+!!data+')');
+ if(description.length>10000)throw Error('Description too large');
+ return {id:item.id,title_original:item.title,description,hashtags:extractHashtags(description)};
 }

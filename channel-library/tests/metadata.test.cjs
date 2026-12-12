@@ -8,6 +8,8 @@ test('extract every Unicode description hashtag, deduplicate case, and ignore UR
  const value=await fetchVideoMetadata({id,title:'Original',language:'ko'},{fetchImpl:async(url,args)=>{assert.match(url,/hl=ko/);assert.match(args.headers['Accept-Language'],/^ko/);return new Response('html var ytInitialPlayerResponse = '+JSON.stringify({videoDetails:details})+'; more HTML');}});
  assert.equal(value.description,description);assert.equal(value.hashtags.includes('협동상사'),true);
  await assert.rejects(fetchVideoMetadata({id,title:'Original'},{fetchImpl:async()=>new Response('var ytInitialPlayerResponse = '+JSON.stringify({videoDetails:{...details,videoId:'wrongvideo1'}})+';')}),/unavailable/);
+ const data={currentVideoEndpoint:{watchEndpoint:{videoId:id}},contents:{twoColumnWatchNextResults:{results:{results:{contents:[{videoSecondaryInfoRenderer:{attributedDescription:{content:description}}}]}}}}};
+ const fallback=await fetchVideoMetadata({id,title:'Original'},{fetchImpl:async()=>new Response('var ytInitialPlayerResponse = {"playabilityStatus":{"status":"LOGIN_REQUIRED"}}; var ytInitialData = '+JSON.stringify(data)+';')});assert.deepEqual(fallback.hashtags,value.hashtags);assert.equal(fallback.description,description);
 });
 test('description jobs preserve originals and moderation, export tags without full text, and resume stale or failed records',async t=>{
  const f=await createFixture();t.after(()=>f.close());const db=f.db,v=f.videos[0];
