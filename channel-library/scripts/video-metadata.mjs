@@ -7,6 +7,19 @@ export function extractHashtags(description=''){
  return tags;
 }
 
+// videos.list is 1 quota unit for up to 50 known IDs. No search.list calls.
+export async function fetchMetadataBatch(items,{apiKey,fetchImpl=fetch}={}){
+ if(!apiKey||items.length<1||items.length>50)throw Error('Invalid YouTube metadata batch');
+ const url=new URL('https://www.googleapis.com/youtube/v3/videos');
+ url.search=new URLSearchParams({part:'snippet',id:items.map(v=>v.id).join(','),fields:'items(id,snippet(description))',key:apiKey});
+ let response;try{response=await fetchImpl(url.href,{signal:AbortSignal.timeout(25000)});}catch{throw Error('YouTube videos.list network failure');}
+ if(!response.ok){const body=await response.json().catch(()=>({})),reason=String(body.error?.errors?.[0]?.reason||'request_failed').replace(/[^A-Za-z0-9_]/g,'').slice(0,80);throw Error('YouTube videos.list HTTP '+response.status+' ('+reason+')');}
+ const body=await response.json();if(!Array.isArray(body.items))throw Error('Invalid YouTube videos.list response');
+ const requested=new Map(items.map(v=>[v.id,v])),rows=[];
+ for(const value of body.items){const original=requested.get(value.id);if(!original||typeof value.snippet?.description!=='string')continue;const description=value.snippet.description;if(description.length>10000)throw Error('Description too large');rows.push({id:value.id,title_original:original.title,description,hashtags:extractHashtags(description)});requested.delete(value.id);}
+ return {rows,missing:[...requested.keys()]};
+}
+
 export function descriptionFromWatchData(data,id){
  if(data?.currentVideoEndpoint?.watchEndpoint?.videoId!==id)return undefined;
  const main=data.contents?.twoColumnWatchNextResults?.results?.results?.contents||[];

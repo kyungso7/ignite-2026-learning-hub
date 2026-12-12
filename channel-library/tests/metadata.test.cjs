@@ -1,5 +1,11 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {createFixture,root}=require('./browser-fixture.cjs');
+test('official metadata API batches known IDs with 1 request, minimal fields, and no credential logging',async()=>{
+ const {fetchMetadataBatch}=await import('../scripts/video-metadata.mjs');const items=[{id:'abcdefghijk',title:'Original'},{id:'missing0001',title:'Missing'}];let calls=0;
+ const r=await fetchMetadataBatch(items,{apiKey:'test-secret',fetchImpl:async url=>{calls++;const u=new URL(url);assert.equal(u.pathname,'/youtube/v3/videos');assert.equal(u.searchParams.get('id'),items.map(x=>x.id).join(','));assert.equal(u.searchParams.get('fields'),'items(id,snippet(description))');return new Response(JSON.stringify({items:[{id:items[0].id,snippet:{description:'Full description #공식태그 #Copilot'}}]}));}});
+ assert.equal(calls,1);assert.deepEqual(r.rows[0].hashtags,['공식태그','Copilot']);assert.equal(r.rows[0].title_original,'Original');assert.deepEqual(r.missing,['missing0001']);
+ await assert.rejects(fetchMetadataBatch(items,{apiKey:'test-secret',fetchImpl:async()=>new Response(JSON.stringify({error:{errors:[{reason:'quotaExceeded'}]}}),{status:403})}),e=>e.message.includes('quotaExceeded')&&!e.message.includes('test-secret'));
+});
 test('extract every Unicode description hashtag, deduplicate case, and ignore URL fragments',async()=>{
  const {extractHashtags,fetchVideoMetadata}=await import('../scripts/video-metadata.mjs');
  const description='Full text '.repeat(350)+'\n#Copilot #협동상사 #POWER_APPS, #Copilot #AI2026\nhttps://example.com/#not_a_tag #日本語';

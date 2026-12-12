@@ -53,6 +53,9 @@ jobs:
   metadata:
     needs: sync
     if: github.repository == 'kyungso7/ignite-2026-learning-hub' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -66,6 +69,8 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Collect full descriptions and hashtags
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: node channel-library/scripts/sync-video-metadata.mjs --shard=${{ matrix.shard }}
   publish-tags:
     needs: [sync, metadata]
