@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {createFixture,root}=require('./browser-fixture.cjs');
 test('official metadata API batches known IDs with 1 request, minimal fields, and no credential logging',async()=>{
  const {fetchMetadataBatch}=await import('../scripts/video-metadata.mjs');const items=[{id:'abcdefghijk',title:'Original'},{id:'missing0001',title:'Missing'}];let calls=0;
- const r=await fetchMetadataBatch(items,{apiKey:'test-secret',fetchImpl:async url=>{calls++;const u=new URL(url);assert.equal(u.pathname,'/youtube/v3/videos');assert.equal(u.searchParams.get('id'),items.map(x=>x.id).join(','));assert.equal(u.searchParams.get('fields'),'items(id,snippet(description))');return new Response(JSON.stringify({items:[{id:items[0].id,snippet:{description:'Full description #공식태그 #Copilot'}}]}));}});
+ const r=await fetchMetadataBatch(items,{apiKey:'test-secret',fetchImpl:async url=>{calls++;const u=new URL(url);assert.equal(u.pathname,'/youtube/v3/videos');assert.equal(u.searchParams.get('id'),items.map(x=>x.id).join(','));assert.equal(u.searchParams.get('fields'),'items(id,snippet(title,description,defaultAudioLanguage,defaultLanguage))');return new Response(JSON.stringify({items:[{id:items[0].id,snippet:{description:'Full description #공식태그 #Copilot'}}]}));}});
  assert.equal(calls,1);assert.deepEqual(r.rows[0].hashtags,['공식태그','Copilot']);assert.equal(r.rows[0].title_original,'Original');assert.deepEqual(r.missing,['missing0001']);
  await assert.rejects(fetchMetadataBatch(items,{apiKey:'test-secret',fetchImpl:async()=>new Response(JSON.stringify({error:{errors:[{reason:'quotaExceeded'}]}}),{status:403})}),e=>e.message.includes('quotaExceeded')&&!e.message.includes('test-secret'));
 });
@@ -22,7 +22,7 @@ test('description jobs preserve originals and moderation, export tags without fu
  await assert.rejects(f.call('ms_library_metadata_candidates',{p_shard:0},root),/permission denied/);
  await db.exec('reset role;set role service_role');
  const description='한국어 설명 '.repeat(400)+' #설명끝태그 #CopilotConnectors';
- const row={id:v.id,title_original:v.title,description,hashtags:['설명끝태그','CopilotConnectors']};
+ const row={id:v.id,title_original:v.title,description,hashtags:['설명끝태그','CopilotConnectors'],language:'ko',language_source:'youtube-audio'};
  assert.equal((await db.query('select public.ms_library_save_metadata($1) n',[JSON.stringify([row])])).rows[0].n,1);
  assert.equal((await db.query('select public.ms_library_save_metadata($1) n',[JSON.stringify([{...row,title_original:'stale',hashtags:[]}])])).rows[0].n,0);
  await db.query('select public.ms_library_daily_upsert($1)',[JSON.stringify([{...v,format:'video',thumbnail:'https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg',description:'Truncated snippet'}])]);

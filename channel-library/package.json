@@ -17,6 +17,7 @@
     "playwright": "1.56.1"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.87.1"
+    "@supabase/supabase-js": "2.87.1",
+    "franc-min": "6.2.0"
   }
 }

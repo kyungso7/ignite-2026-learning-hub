@@ -1,3 +1,4 @@
+import {detectLanguage} from './detect-language.mjs';
 export function extractHashtags(description=''){
  const seen=new Set(),tags=[];
  const text=description.normalize('NFKC').replace(/https?:\/\/\S+/gi,' ');
@@ -11,12 +12,12 @@ export function extractHashtags(description=''){
 export async function fetchMetadataBatch(items,{apiKey,fetchImpl=fetch}={}){
  if(!apiKey||items.length<1||items.length>50)throw Error('Invalid YouTube metadata batch');
  const url=new URL('https://www.googleapis.com/youtube/v3/videos');
- url.search=new URLSearchParams({part:'snippet',id:items.map(v=>v.id).join(','),fields:'items(id,snippet(description))',key:apiKey});
+ url.search=new URLSearchParams({part:'snippet',id:items.map(v=>v.id).join(','),fields:'items(id,snippet(title,description,defaultAudioLanguage,defaultLanguage))',key:apiKey});
  let response;try{response=await fetchImpl(url.href,{signal:AbortSignal.timeout(25000)});}catch{throw Error('YouTube videos.list network failure');}
  if(!response.ok){const body=await response.json().catch(()=>({})),reason=String(body.error?.errors?.[0]?.reason||'request_failed').replace(/[^A-Za-z0-9_]/g,'').slice(0,80);throw Error('YouTube videos.list HTTP '+response.status+' ('+reason+')');}
  const body=await response.json();if(!Array.isArray(body.items))throw Error('Invalid YouTube videos.list response');
  const requested=new Map(items.map(v=>[v.id,v])),rows=[];
- for(const value of body.items){const original=requested.get(value.id);if(!original||typeof value.snippet?.description!=='string')continue;const description=value.snippet.description;if(description.length>10000)throw Error('Description too large');rows.push({id:value.id,title_original:original.title,description,hashtags:extractHashtags(description)});requested.delete(value.id);}
+ for(const value of body.items){const original=requested.get(value.id);if(!original||typeof value.snippet?.description!=='string')continue;const description=value.snippet.description;if(description.length>10000)throw Error('Description too large');rows.push({id:value.id,title_original:original.title,description,hashtags:extractHashtags(description),...detectLanguage(value.snippet)});requested.delete(value.id);}
  return {rows,missing:[...requested.keys()]};
 }
 
@@ -49,5 +50,5 @@ export async function fetchVideoMetadata(item,{fetchImpl=fetch}={}){
  else parse(await response.text());
  if(typeof description!=='string')throw Error('Full public description unavailable (player='+String(player?.playabilityStatus?.status||'missing')+', watchData='+!!data+')');
  if(description.length>10000)throw Error('Description too large');
- return {id:item.id,title_original:item.title,description,hashtags:extractHashtags(description)};
+ return {id:item.id,title_original:item.title,description,hashtags:extractHashtags(description),...detectLanguage({title:item.title,description})};
 }

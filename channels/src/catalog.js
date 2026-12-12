@@ -27,7 +27,7 @@ const searchCache=new WeakMap();
 export function searchItems(items,{query='',topic='',language='',kind='',channel='',savedOnly=false,saved={}}={}) {
  const terms=normalizeSearch(query).split(/\s+/).filter(Boolean);
  return items.filter(item=>{
-  if(topic&&!item.topics.includes(topic)||language&&item.language!==language||kind&&item.kind!==kind||channel&&item.channel_handle!==channel||savedOnly&&!saved[item.key])return false;
+  if(topic&&!item.topics.includes(topic)||language&&item.language!==language&&!(item.languages||[]).includes(language)||kind&&item.kind!==kind||channel&&item.channel_handle!==channel||savedOnly&&!saved[item.key])return false;
   const raw=[item.name,item.title_ko,item.title,item.handle,item.channel_name,item.description,...item.topics,...(item.hashtags||[])].filter(Boolean).join(' ');let indexed=searchCache.get(item);
   if(!indexed||indexed.raw!==raw){const text=normalizeSearch(raw);indexed={raw,text,compact:text.replace(/\s/g,'')};searchCache.set(item,indexed);}
   return terms.every(term=>indexed.text.includes(term)||indexed.compact.includes(term));

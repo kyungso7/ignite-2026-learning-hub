@@ -20,7 +20,7 @@ async function exportCache(){
  }
  throw new Error('Catalog changed during export');
 }
-if(process.argv.includes('--export-only')){await exportCache();process.exit(0);}
+if(process.argv.includes('--export-only')){await worker('channel_languages');await exportCache();process.exit(0);}
 const channels=dry?JSON.parse(fs.readFileSync(path.join(root,'data/channels.json'))):await worker('channels');
 const stateFile=path.join(site,'sync-state.json'),state=fs.existsSync(stateFile)?JSON.parse(fs.readFileSync(stateFile)):{},known=knownCatalog();
 const collected=await collectDaily({channels,known,state,limit});

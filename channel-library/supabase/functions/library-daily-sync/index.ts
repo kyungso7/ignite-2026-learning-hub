@@ -12,6 +12,7 @@ Deno.serve(async(request:Request)=>{
   operations.metadata_save=['ms_library_save_metadata',{p_items:input.items}];
   operations.metadata_errors=['ms_library_metadata_errors',{p_ids:input.ids}];
   operations.metadata_report=['ms_library_metadata_report',{p_shard:input.shard,p_report:input.report}];
+  operations.channel_languages=['ms_library_refresh_channel_languages',{}];
   const operation=operations[input.op];if(!operation)return new Response(null,{status:400});
   const r=await fetch(url+'/rest/v1/rpc/'+operation[0],{method:'POST',headers:{apikey:service,...(service.startsWith('eyJ')?{Authorization:'Bearer '+service}:{}),'Content-Type':'application/json'},body:JSON.stringify(operation[1]),signal:AbortSignal.timeout(20000)});
   if(!r.ok){const details=await r.json().catch(()=>({}));console.error(JSON.stringify({operation:input.op,code:details.code,message:String(details.message||'').slice(0,300)}));return Response.json({error:'Database operation failed',code:details.code,message:String(details.message||'').slice(0,300)},{status:502});}

@@ -14,6 +14,7 @@ on:
       - 'channel-library/scripts/video-metadata.mjs'
       - 'channel-library/scripts/sync-video-metadata.mjs'
       - 'channel-library/scripts/sync-client.mjs'
+      - 'channel-library/scripts/detect-language.mjs'
 permissions:
   contents: write
   id-token: write
@@ -68,6 +69,9 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Install metadata language detector
+        working-directory: channel-library
+        run: npm ci --omit=dev --ignore-scripts
       - name: Collect full descriptions and hashtags
         env:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
