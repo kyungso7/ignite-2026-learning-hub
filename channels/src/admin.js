@@ -1,5 +1,5 @@
-import {createRequestReview} from './requests.js?v=daily-ko-1';
-import {TOPICS,videoTitle} from './catalog.js?v=daily-ko-1';
+import {createRequestReview} from './requests.js?v=source-ko-2';
+import {TOPICS,videoTitle} from './catalog.js?v=source-ko-2';
 const $=id=>document.getElementById(id);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value?new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeZone:'Asia/Seoul'}).format(new Date(value)):'—';

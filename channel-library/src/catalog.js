@@ -10,7 +10,7 @@ const rules = [
  ['Windows',/\bwindows\b|surface/i],
 ];
 export function classify(text) {return rules.filter(([,rule])=>rule.test(text)).map(([topic])=>topic);}
-export function videoTitle(item){return item.title_ko&&item.title_ko!==item.title?`${item.title_ko} (${item.title})`:item.title;}
+export function videoTitle(item){return !/[가-힣]/.test(item.title)&&item.title_ko&&item.title_ko!==item.title?`${item.title_ko} (${item.title})`:item.title;}
 export function normalizeSearch(value=''){
  let s=String(value).normalize('NFKC').toLowerCase();
  for(const [pattern,word]of [

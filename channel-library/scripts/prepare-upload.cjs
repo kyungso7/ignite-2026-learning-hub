@@ -16,11 +16,10 @@ sources.push('scripts/title-translator.mjs','scripts/translate-existing.mjs','te
 sources.push('supabase/migrations/20261212072831_inline_catalog_moderation.sql','tests/inline-admin-browser.cjs');
 sources.push('supabase/migrations/20261212075456_optimize_catalog_clock_batches.sql');
 sources.push('supabase/migrations/20261212083344_safe_catalog_clock_update.sql');
-sources.push('scripts/sync-http.mjs');
+sources.push('scripts/sync-http.mjs','supabase/migrations/20261212090713_preserve_korean_source_titles.sql');
 const deployed=['index.html','favicon.svg','src/app.js','src/admin.js','src/admin.css','src/requests.js','src/requests.css','src/live-catalog.js','src/catalog.js','src/styles.css','config.json','catalog-meta.json','.nojekyll'];
 const entries=[{path:'.github/workflows/channel-library-daily.yml',mode:'100644',type:'blob',content:fs.readFileSync(path.resolve(root,'../.github/workflows/channel-library-daily.yml'),'utf8')}];
 deployed.push('catalog-cache.json','catalog.json','shorts-collection-report.json');
 for(const file of sources)entries.push({path:'channel-library/'+file,mode:'100644',type:'blob',content:fs.readFileSync(path.join(root,file),'utf8')});
 for(const file of deployed)entries.push({path:'channels/'+file,mode:'100644',type:'blob',content:fs.readFileSync(path.join(root,'dist',file),'utf8')});
 process.stdout.write(JSON.stringify(process.argv[2]==='--code-batch'?entries.slice(Number(process.argv[3])*8,(Number(process.argv[3])+1)*8):entries));
-

@@ -1,7 +1,7 @@
-import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=daily-ko-1';
-import {loadLiveCatalog} from './live-catalog.js?v=daily-ko-1';
-import {createAdmin} from './admin.js?v=daily-ko-1';
-import {createRequests} from './requests.js?v=daily-ko-1';
+import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=source-ko-2';
+import {loadLiveCatalog} from './live-catalog.js?v=source-ko-2';
+import {createAdmin} from './admin.js?v=source-ko-2';
+import {createRequests} from './requests.js?v=source-ko-2';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');

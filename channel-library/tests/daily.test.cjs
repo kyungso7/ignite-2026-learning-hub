@@ -60,3 +60,29 @@ test('sync HTTP responses accept void/204 RPC results without failing after a su
  const {readSyncJson}=await import('../scripts/sync-http.mjs');assert.equal(await readSyncJson(new Response(null,{status:204})),null);assert.equal(await readSyncJson(new Response('')),null);assert.equal(await readSyncJson(new Response('250')),250);assert.deepEqual(await readSyncJson(new Response('{"items":[]}')),{items:[]});
 });
 
+test('Korean collection requests Korean pages, keeps Korean titles over RSS English and repairs older localized titles',async()=>{
+ const {collectDaily}=await import('../scripts/daily-collector.mjs');
+ const c={id:'@ko',handle:'@ko',url:'https://youtube.com/@ko',youtube_id:'UC1234567890123456789012',topics:['Copilot'],language:'ko',avatar_url:'https://yt3.googleusercontent.com/logo'};
+ const item={id:'koriginal01',channel_id:c.id,title:'기존 한국어 제목',format:'video',thumbnail:'https://i.ytimg.com/vi/koriginal01/hqdefault.jpg'};
+ const old={...item,id:'oldlocal001',title:'English localized title'};
+ const xml='<feed><yt:channelId>'+c.youtube_id+'</yt:channelId><entry><yt:videoId>koriginal01</yt:videoId><title>RSS English localized title</title></entry></feed>';
+ const data={metadata:{channelMetadataRenderer:{externalId:c.youtube_id}},contents:{twoColumnBrowseResultsRenderer:{tabs:[{tabRenderer:{selected:true,endpoint:{commandMetadata:{webCommandMetadata:{url:'/@ko/videos'}}},content:{videoRenderer:{videoId:item.id,title:{simpleText:'새 한국어 원제목'}}}}}]}}};
+ const shorts={contents:{twoColumnBrowseResultsRenderer:{tabs:[]}}};const requests=[];
+ const fetchImpl=async(url,options)=>{requests.push({url,headers:options.headers});return {ok:true,status:200,headers:new Headers(),text:async()=>url.includes('feeds/')?xml:url.includes('oembed')?JSON.stringify({title:'이전 영상의 한국어 원제목'}):'var ytInitialData = '+JSON.stringify(url.includes('/shorts')?shorts:data)+';</script>'};};
+ const r=await collectDaily({channels:[c],known:new Map([[item.id,item],[old.id,old]]),fetchImpl});
+ assert.equal(r.report.failed_channels,0);assert.equal(r.items.find(v=>v.id===item.id).title,'새 한국어 원제목');assert.equal(r.items.find(v=>v.id===old.id).title,'이전 영상의 한국어 원제목');
+ assert.equal(requests.every(r=>r.headers['Accept-Language'].startsWith('ko')),true);assert.equal(requests.filter(r=>/\/(videos|shorts)\?/.test(r.url)).every(r=>r.url.endsWith('hl=ko')),true);
+ assert.equal(r.state[c.id].title_locale,'source-title-v2:ko');
+ data.contents.twoColumnBrowseResultsRenderer.tabs[0].tabRenderer.content.videoRenderer.title.simpleText='Localized English again';
+ const second=await collectDaily({channels:[c],known:new Map([[item.id,item]]),fetchImpl});assert.equal(second.items.find(v=>v.id===item.id).title,item.title);
+});
+
+test('daily SQL protects Korean originals and translates English titles on Korean channels too',async t=>{
+ const f=await createFixture();t.after(()=>f.close());const db=f.db,c=f.channels.find(c=>c.language==='ko');await db.exec('reset role;set role service_role');
+ const v={id:'koprotect01',channel_id:c.id,title:'한국어 원제목 유지',format:'video',thumbnail:'https://i.ytimg.com/vi/koprotect01/hqdefault.jpg'};
+ await db.query('select public.ms_library_daily_upsert($1)',[JSON.stringify([v])]);await db.query('select public.ms_library_daily_upsert($1)',[JSON.stringify([{...v,title:'Localized English title'}])]);
+ assert.equal((await db.query('select title_original from public.ms_library_videos where id=$1',[v.id])).rows[0].title_original,v.title);
+ const e={...v,id:'koenglish01',title:'Build an agent in Copilot'};await db.query('select public.ms_library_daily_upsert($1)',[JSON.stringify([e])]);
+ const candidates=(await db.query('select public.ms_library_translation_candidates() as data')).rows[0].data;assert.equal(candidates.some(x=>x.id===e.id),true);assert.equal(candidates.some(x=>x.id===v.id),false);
+ const {videoTitle}=await import('../src/catalog.js');assert.equal(videoTitle({...v,title_ko:'Unwanted translation'}),v.title);
+});
