@@ -14,7 +14,7 @@ async function identity(){
 async function worker(op,args={}){
  for(let attempt=0;attempt<3;attempt++){
   const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+await identity(),'Content-Type':'application/json'},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(35000)});
-  if(r.ok)return r.json();if(r.status===403)tokenUntil=0;if(attempt===2)throw new Error('Sync operation '+op+' failed (HTTP '+r.status+')');await new Promise(resolve=>setTimeout(resolve,2000*(attempt+1)));
+  if(r.ok)return r.json();const details=await r.json().catch(()=>({}));if(r.status===403)tokenUntil=0;if(attempt===2)throw new Error('Sync operation '+op+' failed (HTTP '+r.status+'): '+(details.code||'')+' '+(details.message||details.error||''));await new Promise(resolve=>setTimeout(resolve,2000*(attempt+1)));
  }
 }
 function knownCatalog(){
@@ -50,3 +50,4 @@ else{
  if(process.env.GITHUB_STEP_SUMMARY)fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary);
  console.log(summary);for(const c of report.channels.filter(c=>c.status==='error'))console.warn(c.handle+': '+c.message);
 }
+

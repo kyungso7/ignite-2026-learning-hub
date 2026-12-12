@@ -52,3 +52,8 @@ test('video soft deletion requires admin permission and daily sync does not rest
  await f.db.exec('reset role;set role service_role');await f.db.query('select public.ms_library_daily_upsert($1)',[JSON.stringify([{...v,format:'video',thumbnail:'https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg'}])]);const exported=(await f.db.query("select public.ms_library_catalog_delta('1970-01-01T00:00:00Z') as data")).rows[0].data;assert.equal(exported.videos.some(x=>x.id===v.id),false);
  await f.call('ms_library_set_video_deleted',{p_id:v.id,p_deleted:false},root);assert.notEqual(await f.call('ms_library_video_detail',{p_id:v.id},null),null);
 });
+test('bulk metadata changes bump the public catalog version once per transaction',async t=>{
+ const f=await createFixture();t.after(()=>f.close());const db=f.db;await db.exec('reset role');const before=(await db.query('select revision from ms_library_private.catalog_clock')).rows[0].revision;
+ const batch=f.videos.slice(0,250).map(v=>({...v,format:'video',thumbnail:'https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg'}));await db.exec('set role service_role');await db.query('select public.ms_library_daily_upsert($1)',[JSON.stringify(batch)]);await db.exec('reset role');const after=(await db.query('select revision from ms_library_private.catalog_clock')).rows[0].revision;assert.equal(Number(after)-Number(before),1);
+});
+

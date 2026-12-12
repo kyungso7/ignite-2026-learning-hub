@@ -10,7 +10,8 @@ Deno.serve(async(request:Request)=>{
    manifest:['ms_library_catalog_manifest',{p_since:input.since||'1970-01-01T00:00:00Z'}],export:['ms_library_catalog_delta',{p_since:'1970-01-01T00:00:00Z',p_offset:input.offset||0}]};
   const operation=operations[input.op];if(!operation)return new Response(null,{status:400});
   const r=await fetch(url+'/rest/v1/rpc/'+operation[0],{method:'POST',headers:{apikey:service,...(service.startsWith('eyJ')?{Authorization:'Bearer '+service}:{}),'Content-Type':'application/json'},body:JSON.stringify(operation[1]),signal:AbortSignal.timeout(20000)});
-  if(!r.ok)return Response.json({error:'Database operation failed'},{status:502});
+  if(!r.ok){const details=await r.json().catch(()=>({}));console.error(JSON.stringify({operation:input.op,code:details.code,message:String(details.message||'').slice(0,300)}));return Response.json({error:'Database operation failed',code:details.code,message:String(details.message||'').slice(0,300)},{status:502});}
   return new Response(await r.text(),{headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  }catch{return new Response(null,{status:400});}
 });
+

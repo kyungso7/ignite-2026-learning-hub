@@ -14,9 +14,11 @@ sources.push('scripts/shorts-upload.cjs');
 sources.push('scripts/cache-files.mjs','scripts/channel-page.mjs','scripts/rss-parser.mjs','scripts/daily-collector.mjs','scripts/daily-sync.mjs','scripts/export-public-cache.mjs','tests/daily.test.cjs','supabase/migrations/20261212063600_daily_sync_and_catalog_cache.sql','supabase/migrations/20261212065739_preserve_daily_video_descriptions.sql','supabase/functions/library-daily-sync/index.ts','supabase/functions/library-daily-sync/oidc.js');
 sources.push('scripts/title-translator.mjs','scripts/translate-existing.mjs','tests/bilingual-browser.cjs','supabase/migrations/20261212070556_bilingual_video_titles.sql');
 sources.push('supabase/migrations/20261212072831_inline_catalog_moderation.sql','tests/inline-admin-browser.cjs');
+sources.push('supabase/migrations/20261212075456_optimize_catalog_clock_batches.sql');
 const deployed=['index.html','favicon.svg','src/app.js','src/admin.js','src/admin.css','src/requests.js','src/requests.css','src/live-catalog.js','src/catalog.js','src/styles.css','config.json','catalog-meta.json','.nojekyll'];
 const entries=[{path:'.github/workflows/channel-library-daily.yml',mode:'100644',type:'blob',content:fs.readFileSync(path.resolve(root,'../.github/workflows/channel-library-daily.yml'),'utf8')}];
 deployed.push('catalog-cache.json','catalog.json','shorts-collection-report.json');
 for(const file of sources)entries.push({path:'channel-library/'+file,mode:'100644',type:'blob',content:fs.readFileSync(path.join(root,file),'utf8')});
 for(const file of deployed)entries.push({path:'channels/'+file,mode:'100644',type:'blob',content:fs.readFileSync(path.join(root,'dist',file),'utf8')});
 process.stdout.write(JSON.stringify(process.argv[2]==='--code-batch'?entries.slice(Number(process.argv[3])*8,(Number(process.argv[3])+1)*8):entries));
+
