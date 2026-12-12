@@ -1,0 +1,18 @@
+const fs=require('node:fs');const path=require('node:path');
+const root=path.resolve(__dirname,'..');const out=path.join(root,'dist');
+fs.mkdirSync(out,{recursive:true});
+for(const file of ['index.html','favicon.svg','src/app.js','src/catalog.js','src/styles.css']){const dest=path.join(out,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);}
+fs.mkdirSync(path.join(out,'vendor'),{recursive:true});fs.copyFileSync(path.join(root,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),path.join(out,'vendor/supabase.js'));
+const channels=JSON.parse(fs.readFileSync(path.join(root,'data/channels.json'),'utf8'));
+const videos=JSON.parse(fs.readFileSync(path.join(root,'data/videos.json'),'utf8'));
+const meta=JSON.parse(fs.readFileSync(path.join(root,'data/meta.json'),'utf8'));
+const report=JSON.parse(fs.readFileSync(path.join(root,'data/collection-report.json'),'utf8'));
+const files=[];fs.mkdirSync(path.join(out,'data'),{recursive:true});
+for(let start=0;start<videos.length;start+=500){const file=`data/videos-${String(start/500).padStart(3,'0')}.json`;fs.writeFileSync(path.join(out,file),JSON.stringify(videos.slice(start,start+500)));files.push(file);}
+fs.writeFileSync(path.join(out,'catalog.json'),JSON.stringify({channels,videos:[],video_files:files,meta:{...meta,video_count:videos.length,collected_at:report.collected_at,collection_errors:report.channels.filter(x=>x.status==='error').length}}));
+let config={url:process.env.LIBRARY_SUPABASE_URL||'',key:process.env.LIBRARY_SUPABASE_PUBLISHABLE_KEY||''};
+if(!config.url && fs.existsSync(path.join(root,'config.public.json')))config=JSON.parse(fs.readFileSync(path.join(root,'config.public.json'),'utf8'));
+if(config.url&&!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(config.url))throw new Error('Invalid public Supabase URL');
+if(config.key&&!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(config.key))throw new Error('Only a Supabase publishable key may be embedded');
+fs.writeFileSync(path.join(out,'config.json'),JSON.stringify(config));fs.writeFileSync(path.join(out,'.nojekyll'),'');
+console.log(`Built ${channels.length} channels and ${videos.length} videos to ${out}`);

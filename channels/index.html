@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+<head>
+ <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#0c1019">
+ <meta name="description" content="Microsoft 365, Copilot, Power Platform 채널과 영상을 한곳에서 찾는 코파일럿 클럽 유튜브 러닝 라이브러리">
+ <title>Channel Library | 코파일럿 클럽</title>
+ <link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+ <a class="skip" href="#results">검색 결과로 건너뛰기</a>
+ <header class="mast"><div class="wrap mast-inner">
+  <a class="brand" href="#channels" aria-label="채널 라이브러리 홈"><span class="brand-icon">▦</span><span>코파일럿 클럽<small>CHANNEL LIBRARY</small></span></a>
+  <nav aria-label="주 메뉴"><a href="#channels" data-view="channels">채널 파인더</a><a href="#videos" data-view="videos">영상 라이브러리</a><a href="#saved" data-view="saved">내 라이브러리 <span id="savedCount">0</span></a></nav>
+  <button class="btn login" id="accountButton"><span aria-hidden="true">◉</span> 로그인</button>
+ </div></header>
+ <main class="wrap">
+  <section class="hero" aria-labelledby="heroTitle">
+   <div class="hero-copy"><p class="eyebrow"><span class="live-dot"></span> YOUR NEXT MICROSOFT DISCOVERY</p><h1 id="heroTitle">좋은 채널에서 시작하는<br><em>새로운 배움.</em></h1><p class="hero-description">Microsoft 365부터 Copilot, Power Platform까지.<br>흩어져 있던 채널과 영상을 나만의 러닝 라이브러리로.</p><a class="btn accent" href="#videos">영상 둘러보기 <span aria-hidden="true">↗</span></a><a class="hero-link" href="https://kyungso7.github.io/ignite-2026-learning-hub/" target="_blank" rel="noopener">Ignite 러닝 허브 ↗</a></div>
+   <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="art-tile tile-c"><span>✧</span><small>Copilot</small></div><div class="art-tile tile-m"><span class="ms-squares"><i></i><i></i><i></i><i></i></span><small>Microsoft 365</small></div><div class="art-tile tile-p"><span>ϟ</span><small>Power Platform</small></div><div class="art-play">▶</div><span class="art-caption">FIND. WATCH. GROW.</span></div>
+  </section>
+  <section class="stats" aria-label="라이브러리 현황"><div><strong id="channelStat">—</strong><span>큐레이션 채널</span></div><div><strong id="videoStat">—</strong><span>탐색 가능한 영상</span></div><div><strong>8</strong><span>Microsoft 주제</span></div><div class="stat-note"><span class="live-dot"></span><span id="dataDate">카탈로그를 불러오는 중</span></div></section>
+  <section class="browse" aria-labelledby="browseTitle">
+   <div class="section-heading"><div><p class="eyebrow" id="sectionEyebrow">DISCOVER YOUR CHANNELS</p><h2 id="browseTitle">어떤 채널을 찾고 계세요?</h2><p class="muted" id="sectionDescription">주제와 관심사로 나에게 맞는 채널을 찾아보세요.</p></div><div class="view-toggle" aria-label="탐색 대상"><button data-mode="channels" aria-pressed="true">▦ 채널</button><button data-mode="videos" aria-pressed="false">▷ 영상</button></div></div>
+   <form id="searchForm" role="search"><div class="searchbox"><span aria-hidden="true">⌕</span><input id="query" type="search" aria-label="채널 또는 영상 검색" placeholder="채널 이름, 영상 제목, 관심 키워드를 검색하세요" autocomplete="off"><kbd aria-hidden="true">/</kbd><button class="btn accent" type="submit">검색</button></div></form>
+   <div class="topic-list" id="topics" aria-label="제품 및 주제"></div>
+   <div class="filterbar"><div class="filters"><label>언어 <select id="language"><option value="">모든 언어</option><option value="ko">한국어</option><option value="en">영어 / 기타</option></select></label><label>채널 유형 <select id="kind"><option value="">전체 유형</option><option value="official">공식 채널</option><option value="community">커뮤니티</option></select></label><label id="channelFilterLabel" hidden>채널 <select id="channelFilter"><option value="">전체 채널</option></select></label><label id="saveFilterLabel" hidden>보기 <select id="saveFilter"><option value="saved">저장한 항목</option><option value="completed">시청 완료</option><option value="all">모든 학습 기록</option></select></label></div><button class="text-button" id="resetFilters">필터 초기화 ↺</button></div>
+   <div class="resultbar"><p id="resultCount" role="status" aria-live="polite">라이브러리를 불러오는 중입니다.</p><label>정렬 <select id="sort"><option value="recommended">추천순</option><option value="name">이름순</option><option value="newest">최신순</option><option value="popular">인기순</option></select></label></div>
+   <p class="context-note" id="contextNote" hidden></p><div class="grid" id="results" tabindex="-1"></div><div class="pagination" id="pagination"></div>
+  </section>
+  <section class="bottom-note"><span class="note-icon">✧</span><div><h3>배움을 이어가는 나만의 공간</h3><p>관심 채널과 영상을 저장하고, 시청 기록과 메모를 남겨보세요. 로그인하면 다른 기기에서도 이어집니다.</p></div><button class="btn" id="bottomAccount">내 라이브러리 시작하기 ↗</button></section>
+ </main>
+ <footer><div class="wrap footer-inner"><span><b>코파일럿 클럽</b> · Channel Library</span><span>Microsoft 제품을 함께 배우는 커뮤니티 라이브러리</span><button class="text-button" id="aboutButton">데이터 안내</button></div></footer>
+ <dialog id="detailDialog" aria-labelledby="detailTitle"><div class="dialog-head"><span class="eyebrow" id="detailType">CHANNEL SPOTLIGHT</span><button class="icon-button" data-close="detailDialog" aria-label="상세 닫기">✕</button></div><div id="detailContent"></div></dialog>
+ <dialog id="accountDialog" aria-labelledby="accountTitle"><div class="dialog-head"><span class="eyebrow">YOUR LEARNING SPACE</span><button class="icon-button" data-close="accountDialog" aria-label="계정 창 닫기">✕</button></div><h2 id="accountTitle">배움을 이어가세요.</h2><p class="muted">이메일 인증으로 저장한 채널과 학습 기록을 동기화합니다.</p><div id="signedOut"><form id="emailForm"><label for="email">이메일 주소</label><input id="email" type="email" required autocomplete="email" placeholder="you@example.com"><button class="btn accent" type="submit">인증 코드 받기</button></form><form id="otpForm" hidden><label for="otp">이메일로 받은 인증 코드</label><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required maxlength="10"><button class="btn accent" type="submit">인증하고 로그인</button></form><p class="small muted">로그인 전 기록은 이 브라우저에만 저장됩니다.</p></div><div id="signedIn" hidden><p id="currentUser"></p><p id="syncStatus" role="status"></p><button id="retrySync" class="btn" hidden>저장 다시 시도</button><button class="btn" id="importGuest">이 브라우저의 비로그인 기록 가져오기</button><button class="btn" id="signOut">로그아웃</button></div><p id="authMessage" role="status" aria-live="polite"></p></dialog>
+ <dialog id="aboutDialog" aria-labelledby="aboutTitle"><div class="dialog-head"><h2 id="aboutTitle">라이브러리 데이터 안내</h2><button class="icon-button" data-close="aboutDialog" aria-label="데이터 안내 닫기">✕</button></div><p id="aboutData"></p><p>채널 이름과 공개 소개에 등장하는 Microsoft 제품을 기준으로 자동 분류했습니다. 여러 제품을 다루는 채널의 영상에는 관련 없는 콘텐츠가 포함될 수 있습니다. 언어 분류는 제목과 채널 소개를 기반으로 합니다.</p><p>공개 채널 페이지에 표시되는 최근 영상 최대 30개를 수집한 스냅샷입니다. 전체 업로드 이력이나 실시간 검색 결과와는 차이가 있습니다. 날짜가 없는 영상은 수집 순서대로 표시합니다.</p><p>이 사이트는 Microsoft 또는 YouTube의 공식 서비스가 아닙니다. 영상의 권리와 재생 정책은 원본 채널에 있습니다.</p><p class="small muted" id="cloudStatus">학습 기록: 이 브라우저에 저장</p></dialog>
+ <div id="toast" role="status" aria-live="polite" hidden></div>
+ <script src="./vendor/supabase.js" defer></script><script type="module" src="./src/app.js"></script>
+</body></html>

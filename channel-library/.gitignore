@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env*
+!.env.example
+data/subscriptions.json
+data/subscriptions-source.json
+data/channels.json
+data/videos.json
+data/meta.json
+data/collection-report.json
+test-results/
+*.mhtml
