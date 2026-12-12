@@ -11,6 +11,7 @@ test('admin APIs enforce verified roles, protect the primary admin, filter publi
  insert into public.ms_library_videos(id,channel_id,data) values ('testvid0001','@original','{"id":"testvid0001","title":"First"}'),('testvid0002','@original','{"id":"testvid0002","title":"Second"}');
  insert into public.ms_library_state(user_id,item_key,saved,notes) values ('${member}','video:testvid0001',true,'retain me');`);
  await db.exec(fs.readFileSync('supabase/migrations/20261212052522_channel_library_admin.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212055100_channel_visibility.sql','utf8'));
  const as=async(role,uid='')=>{await db.exec(`set role ${role}`);await db.query(`select set_config('test.uid',$1,false)`,[uid]);};
  const rpc=async(name,args=[])=>{const marks=args.map((_,i)=>'$'+(i+1)).join(',');return (await db.query(`select public.${name}(${marks}) as result`,args)).rows[0].result;};
  await as('anon');assert.equal((await rpc('ms_library_catalog_page')).total,2);
@@ -18,6 +19,7 @@ test('admin APIs enforce verified roles, protect the primary admin, filter publi
  await as('authenticated',member);assert.equal((await rpc('ms_library_admin_status')).is_admin,false);
  await assert.rejects(rpc('ms_library_admin_members'),/관리자 권한/);
  await assert.rejects(rpc('ms_library_set_admin',[member,true]),/관리자 권한/);
+ await assert.rejects(rpc('ms_library_set_channel_visible',['@original',false]),/관리자 권한/);
  await assert.rejects(db.query(`update public.ms_library_videos set is_visible=false`),/permission denied/);
  await assert.rejects(db.query(`select * from ms_library_private.admins`),/permission denied/);
  await as('authenticated',root);assert.deepEqual(await rpc('ms_library_admin_status'),{is_admin:true,is_primary:true});
@@ -26,9 +28,17 @@ test('admin APIs enforce verified roles, protect the primary admin, filter publi
  await assert.rejects(rpc('ms_library_set_admin',[unverified,true]),/인증/);
  await rpc('ms_library_set_video_visible',['testvid0001',false]);assert.equal((await rpc('ms_library_admin_videos',['','hidden','',0])).total,1);
  await as('anon');assert.equal((await rpc('ms_library_catalog_page')).total,1);assert.equal((await db.query(`select * from public.ms_library_videos where id='testvid0001'`)).rows.length,0);
+ await as('authenticated',root);await rpc('ms_library_set_channel_visible',['@original',false]);
+ assert.equal((await rpc('ms_library_admin_channels',['','hidden',0])).total,1);
+ assert.equal((await rpc('ms_library_admin_channels',['','active',0])).total,1);
+ assert.equal((await rpc('ms_library_admin_channels',['','visible',0])).total,0);
+ assert.equal((await rpc('ms_library_admin_videos',['','hidden','',0])).total,2);
+ await as('anon');assert.equal((await rpc('ms_library_catalog_page')).total,0);assert.deepEqual((await rpc('ms_library_catalog_page')).channels,[]);
  await as('authenticated',root);await rpc('ms_library_set_channel_deleted',['@original',true]);
+ await assert.rejects(rpc('ms_library_set_channel_visible',['@original',true]),/먼저 복구/);
  await as('anon');const hidden=await rpc('ms_library_catalog_page');assert.equal(hidden.total,0);assert.deepEqual(hidden.channels,[]);
- await as('authenticated',root);await rpc('ms_library_set_channel_deleted',['@original',false]);assert.equal((await rpc('ms_library_catalog_page')).total,1);
+ await as('authenticated',root);await rpc('ms_library_set_channel_deleted',['@original',false]);assert.equal((await rpc('ms_library_catalog_page')).total,0);
+ await rpc('ms_library_set_channel_visible',['@original',true]);assert.equal((await rpc('ms_library_catalog_page')).total,1);
  await rpc('ms_library_set_video_visible',['testvid0001',true]);assert.equal((await rpc('ms_library_catalog_page')).total,2);
  await rpc('ms_library_add_channel',['@NewChannel','New channel',['Copilot'],'ko','community','A new channel']);
  await assert.rejects(rpc('ms_library_add_channel',['@NewChannel','Duplicate',['Copilot'],'ko','community','']),/이미 등록/);

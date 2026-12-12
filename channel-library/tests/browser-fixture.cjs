@@ -10,6 +10,7 @@ async function createFixture(){
  await db.query(`insert into public.ms_library_channels(id,data) select x->>'id',x from jsonb_array_elements($1::jsonb) x`,[JSON.stringify(channels)]);
  await db.query(`insert into public.ms_library_videos(id,channel_id,data) select x->>'id',x->>'channel_id',x from jsonb_array_elements($1::jsonb) x`,[JSON.stringify(videos)]);
  await db.exec(fs.readFileSync('supabase/migrations/20261212052522_channel_library_admin.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212055100_channel_visibility.sql','utf8'));
  let queue=Promise.resolve();
  const call=(name,args,uid)=>{const work=queue.then(async()=>{await db.exec(`reset role;set role ${uid?'authenticated':'anon'}`);await db.query(`select set_config('test.uid',$1,false)`,[uid||'']);if(!/^ms_library_[a-z_]+$/.test(name))throw new Error('Invalid RPC');const entries=Object.entries(args);for(const [k]of entries)if(!/^p_[a-z_]+$/.test(k))throw new Error('Invalid RPC argument');const sql=`select public.${name}(${entries.map(([k],i)=>`${k} => $${i+1}`).join(',')}) as value`;return (await db.query(sql,entries.map(([,v])=>v))).rows[0].value;});queue=work.catch(()=>{});return work;};
  return {db,call,channels,videos,close:()=>db.close()};

@@ -1,6 +1,6 @@
 import {TOPICS,searchItems,sortItems} from './catalog.js';
 import {loadLiveCatalog} from './live-catalog.js';
-import {createAdmin} from './admin.js';
+import {createAdmin} from './admin.js?v=channel-visibility-1';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');
