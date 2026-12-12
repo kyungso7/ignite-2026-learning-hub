@@ -56,4 +56,7 @@ test('bulk metadata changes bump the public catalog version once per transaction
  const f=await createFixture();t.after(()=>f.close());const db=f.db;await db.exec('reset role');const before=(await db.query('select revision from ms_library_private.catalog_clock')).rows[0].revision;
  const batch=f.videos.slice(0,250).map(v=>({...v,format:'video',thumbnail:'https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg'}));await db.exec('set role service_role');await db.query('select public.ms_library_daily_upsert($1)',[JSON.stringify(batch)]);await db.exec('reset role');const after=(await db.query('select revision from ms_library_private.catalog_clock')).rows[0].revision;assert.equal(Number(after)-Number(before),1);
 });
+test('sync HTTP responses accept void/204 RPC results without failing after a successful save',async()=>{
+ const {readSyncJson}=await import('../scripts/sync-http.mjs');assert.equal(await readSyncJson(new Response(null,{status:204})),null);assert.equal(await readSyncJson(new Response('')),null);assert.equal(await readSyncJson(new Response('250')),250);assert.deepEqual(await readSyncJson(new Response('{"items":[]}')),{items:[]});
+});
 

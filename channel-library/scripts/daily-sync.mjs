@@ -1,4 +1,5 @@
 import fs from 'node:fs';import path from 'node:path';import {fileURLToPath} from 'node:url';
+import {readSyncJson} from './sync-http.mjs';
 import {translateTitles} from './title-translator.mjs';
 import {collectDaily} from './daily-collector.mjs';import {writeCatalogCache} from './cache-files.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)),site=path.resolve(root,'../channels');
@@ -14,7 +15,7 @@ async function identity(){
 async function worker(op,args={}){
  for(let attempt=0;attempt<3;attempt++){
   const r=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+await identity(),'Content-Type':'application/json'},body:JSON.stringify({op,...args}),signal:AbortSignal.timeout(35000)});
-  if(r.ok)return r.json();const details=await r.json().catch(()=>({}));if(r.status===403)tokenUntil=0;if(attempt===2)throw new Error('Sync operation '+op+' failed (HTTP '+r.status+'): '+(details.code||'')+' '+(details.message||details.error||''));await new Promise(resolve=>setTimeout(resolve,2000*(attempt+1)));
+  if(r.ok)return readSyncJson(r);const details=await r.json().catch(()=>({}));if(r.status===403)tokenUntil=0;if(attempt===2)throw new Error('Sync operation '+op+' failed (HTTP '+r.status+'): '+(details.code||'')+' '+(details.message||details.error||''));await new Promise(resolve=>setTimeout(resolve,2000*(attempt+1)));
  }
 }
 function knownCatalog(){
