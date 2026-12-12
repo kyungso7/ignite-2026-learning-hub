@@ -1,8 +1,8 @@
-import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=languages-4';
-import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=languages-4';
-import {loadLiveCatalog} from './live-catalog.js?v=languages-4';
-import {createAdmin} from './admin.js?v=languages-4';
-import {createRequests} from './requests.js?v=languages-4';
+import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=languages-5';
+import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=languages-5';
+import {loadLiveCatalog} from './live-catalog.js?v=languages-5';
+import {createAdmin} from './admin.js?v=languages-5';
+import {createRequests} from './requests.js?v=languages-5';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');
