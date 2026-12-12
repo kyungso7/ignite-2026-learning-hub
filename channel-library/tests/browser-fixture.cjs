@@ -1,0 +1,35 @@
+const fs=require('node:fs');const path=require('node:path');const {PGlite}=require('@electric-sql/pglite');
+const root='00000000-0000-0000-0000-000000000001',member='00000000-0000-0000-0000-000000000002';
+async function createFixture(){
+ const db=new PGlite();await db.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
+ create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,created_at timestamptz default now(),last_sign_in_at timestamptz,deleted_at timestamptz);
+ create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('test.uid',true),'')::uuid$$;grant usage on schema auth to authenticated;
+ insert into auth.users(id,email,email_confirmed_at) values('${root}','kyoungsoo@futureworkers.club',now()),('${member}','member@example.test',now());`);
+ await db.exec(fs.readFileSync('supabase/migrations/20261212_channel_library.sql','utf8'));
+ const channels=JSON.parse(fs.readFileSync('data/channels.json','utf8')),videos=JSON.parse(fs.readFileSync('data/videos.json','utf8')).slice(0,300);
+ await db.query(`insert into public.ms_library_channels(id,data) select x->>'id',x from jsonb_array_elements($1::jsonb) x`,[JSON.stringify(channels)]);
+ await db.query(`insert into public.ms_library_videos(id,channel_id,data) select x->>'id',x->>'channel_id',x from jsonb_array_elements($1::jsonb) x`,[JSON.stringify(videos)]);
+ await db.exec(fs.readFileSync('supabase/migrations/20261212052522_channel_library_admin.sql','utf8'));
+ let queue=Promise.resolve();
+ const call=(name,args,uid)=>{const work=queue.then(async()=>{await db.exec(`reset role;set role ${uid?'authenticated':'anon'}`);await db.query(`select set_config('test.uid',$1,false)`,[uid||'']);if(!/^ms_library_[a-z_]+$/.test(name))throw new Error('Invalid RPC');const entries=Object.entries(args);for(const [k]of entries)if(!/^p_[a-z_]+$/.test(k))throw new Error('Invalid RPC argument');const sql=`select public.${name}(${entries.map(([k],i)=>`${k} => $${i+1}`).join(',')}) as value`;return (await db.query(sql,entries.map(([,v])=>v))).rows[0].value;});queue=work.catch(()=>{});return work;};
+ return {db,call,channels,videos,close:()=>db.close()};
+}
+async function mountFixture(page,fixture,uid=null){
+ const context={uid};const filesRoot=path.resolve('dist');
+ await page.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.hostname==='fixture.supabase.test'){
+   if(url.pathname==='/signout'){context.uid=null;return route.fulfill({json:{}});}
+   try{const name=url.pathname.split('/').pop();const data=await fixture.call(name,route.request().postDataJSON()||{},context.uid);return route.fulfill({json:data??null});}
+   catch(e){return route.fulfill({status:403,json:{message:e.message,code:e.code||'P0001'}});}
+  }
+  if(url.hostname!=='channel-library.test')return route.abort();
+  if(url.pathname==='/vendor/supabase.js'){
+   const profile=context.uid?{id:context.uid,email:context.uid===root?'kyoungsoo@futureworkers.club':'member@example.test'}:null;
+   return route.fulfill({contentType:'text/javascript',body:`window.supabase={createClient:()=>{let user=${JSON.stringify(profile)};return {auth:{getUser:async()=>({data:{user}}),onAuthStateChange:()=>{},signOut:async()=>{user=null;await fetch('https://fixture.supabase.test/signout');return {}; }},rpc:async(name,args={})=>{const r=await fetch('https://fixture.supabase.test/rest/v1/rpc/'+name,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(args)});const data=await r.json();return r.ok?{data}:{error:data};},from:()=>({select(){return this},eq(){return this},order(){return this},range:async()=>({data:[]}),upsert:async()=>({})})}}};`});
+  }
+  const file=path.join(filesRoot,url.pathname==='/'?'index.html':decodeURIComponent(url.pathname));if(!fs.existsSync(file))return route.fulfill({status:404,body:''});const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};return route.fulfill({contentType:mime[path.extname(file)]||'text/plain',body:fs.readFileSync(file)});
+ });
+ return context;
+}
+module.exports={createFixture,mountFixture,root,member};

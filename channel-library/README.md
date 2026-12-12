@@ -41,11 +41,25 @@ npm run test:browser
 
 ## 저장 구조
 
-`ms_library_channels`와 `ms_library_videos`는 공개 카탈로그입니다. `data` JSONB에 공개 스냅샷과 동일한 메타데이터를 저장합니다. 브라우저는 빠른 탐색을 위해 GitHub Pages의 스냅샷을 사용합니다. 개인 기록은 `ms_library_state`의 `(user_id, item_key)`에 저장하며 RLS로 해당 계정만 조회·수정할 수 있습니다. 공개 API 키로 카탈로그를 수정할 수 없습니다.
+`ms_library_channels`와 `ms_library_videos`에 카탈로그를 저장합니다. 브라우저는 `ms_library_catalog_page` API로 현재 공개된 채널·영상을 조회합니다. 삭제된 채널과 숨긴 영상은 RLS에서 제외하며, 연결 실패 시 과거 스냅샷으로 돌아가지 않습니다. GitHub Pages의 정적 스냅샷은 원본 복원·수집용으로 보관합니다. 개인 기록은 `ms_library_state`의 `(user_id, item_key)`에 저장하며 RLS로 해당 계정만 조회·수정할 수 있습니다. 공개 API 키로 카탈로그를 수정할 수 없습니다.
 
 `config.public.json`에는 프로젝트 URL과 publishable 키만 들어갑니다. 서비스 역할 키와 YouTube API 키는 환경 변수로만 제공합니다. 기존 Ignite 데이터는 별도 테이블에 있습니다. 이 앱은 자체 로그인 저장소를 사용합니다.
 
 스키마는 `supabase/migrations/20261212_channel_library.sql`에 있습니다. 기존 프로젝트의 이메일 OTP/SMTP 설정을 사용하므로 코드 메일 제목에는 기존 허브 이름이 표시될 수 있습니다. 새로 구성할 때 이메일 템플릿에는 `{{ .Token }}`을 넣습니다.
+
+## 관리자 화면
+
+관리자 주소: https://kyungso7.github.io/ignite-2026-learning-hub/channels/#admin
+
+`kyoungsoo@futureworkers.club`을 인증한 기본 관리자로 지정했습니다. 해당 이메일로 로그인하면 상단 **관리자** 메뉴가 표시됩니다.
+
+- **채널 관리:** 등록 채널 검색, 채널 추가, 삭제 및 삭제된 채널 복구. 추가 시 `@핸들` 또는 해당 YouTube 주소와 채널명·주제를 입력합니다. 새 채널은 즉시 채널 파인더에 표시되며 영상은 다음 수집부터 등록됩니다.
+- **영상 관리:** 전체 영상 검색, 공개·숨김 상태별 목록, 개별 영상 보이기·숨기기. 채널 삭제 시 그 채널의 영상도 공개 목록에서 제외됩니다. 복구 시 기존 개별 공개 설정이 유지됩니다.
+- **회원·관리자:** 동일 Supabase 프로젝트의 가입 이메일 목록에서 이메일 인증을 마친 회원을 관리자로 지정·해제합니다. 기본 관리자는 해제할 수 없습니다.
+
+권한 데이터와 변경 기록은 비공개 스키마 `ms_library_private`에 저장합니다. 사용자 본인이 수정 가능한 메타데이터는 권한 판정에 사용하지 않습니다. 모든 관리자 API는 호출 시점마다 확인된 이메일과 현재 권한을 검사하므로 권한을 해제하면 기존 로그인 세션에서도 관리자 작업이 차단됩니다. 공개 API는 invoker 권한을 유지하며, 승격이 필요한 내부 함수는 비공개 스키마에 두고 관리자 검사를 거칩니다. 관리자 화면의 변경은 GitHub 재배포 없이 Supabase에 적용됩니다.
+
+관리자 기능 스키마는 `supabase/migrations/20261212052522_channel_library_admin.sql`입니다. 운영 검증은 `node scripts/check-admin-live.mjs`, 관리자 화면 검증은 `npm run test:admin`으로 실행합니다. 브라우저 테스트는 별도의 로컬 PostgreSQL 테스트 데이터와 테스트 로그인 상태를 사용하며 실제 이메일을 발송하거나 운영 계정 권한을 바꾸지 않습니다.
 
 ## 영상 갱신
 
@@ -67,5 +81,7 @@ npm run build
 ```
 
 `FULL_SYNC=1`이면 채널별 업로드 재생목록의 모든 페이지를 순회합니다. API 할당량을 사용할 수 있으므로 기본값은 최근 50개입니다. 동기화가 끝난 뒤 `dist/`의 파일을 저장소 `channels/`에 반영하면 기존 GitHub Pages 게시 흐름으로 배포됩니다.
+
+서비스 역할 키가 있는 공식 API 동기화는 현재 Supabase에 등록된 활성 채널을 읽으므로 관리자가 추가한 채널도 수집 대상에 포함됩니다. 갱신 시 기존 채널 삭제·영상 공개 설정을 유지합니다. 데이터 동기화 결과는 공개 API에 바로 반영되며, 화면 코드 변경 시에만 GitHub Pages 재배포가 필요합니다.
 
 구현에 사용한 공식 문서: [YouTube 업로드 재생목록](https://developers.google.com/youtube/data/reference/rest/v3/playlistItems), [Supabase 이메일 OTP](https://supabase.com/docs/reference/javascript/auth-signinwithotp), [코드 검증](https://supabase.com/docs/reference/javascript/auth-verifyotp).

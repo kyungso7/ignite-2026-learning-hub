@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{
  fs.mkdirSync('test-results',{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1440,height:1050}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
- if(!process.env.TEST_URL){const path=require('node:path');const root=path.resolve('dist');await page.route('**/*',async route=>{const u=new URL(route.request().url());if(u.hostname!=='channel-library.test')return route.abort();const file=path.join(root,u.pathname==='/'?'index.html':decodeURIComponent(u.pathname));if(!fs.existsSync(file))return route.fulfill({status:404,body:''});const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml'};return route.fulfill({contentType:mime[path.extname(file)]||'text/plain',body:fs.readFileSync(file)});});}
+ let fixture;if(!process.env.TEST_URL){const {createFixture,mountFixture}=require('./browser-fixture.cjs');fixture=await createFixture();await mountFixture(page,fixture);}
  await page.goto(process.env.TEST_URL||'http://channel-library.test/',{waitUntil:'domcontentloaded'});await page.locator('.channel-card').first().waitFor();
  assert.equal(await page.locator('.channel-card').count(),24);await page.screenshot({path:'test-results/desktop.png',fullPage:true});
  await page.locator('[data-topic="Copilot"]').click();await page.locator('#language').selectOption('ko');assert.ok(await page.locator('.channel-card').count()>0);
@@ -15,5 +15,5 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await page.getByRole('link',{name:'채널 파인더',exact:true}).click();await page.locator('#query').fill('zzzz_nonexistent');await page.locator('#searchForm').evaluate(f=>f.requestSubmit());await page.getByText('검색 결과가 없습니다.').waitFor();await page.locator('[data-empty-reset]').click();
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'test-results/mobile.png',fullPage:true});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.locator('#accountButton').click();await page.locator('#accountDialog').waitFor({state:'visible'});await page.keyboard.press('Escape');assert.equal(await page.locator('#accountDialog').getAttribute('open'),null);
- assert.deepEqual(errors,[]);await browser.close();console.log('Browser checks passed: search, filters, save persistence, channel videos, notes, completion, player cleanup, empty state, mobile, account dialog.');
+ assert.deepEqual(errors,[]);await browser.close();if(fixture)await fixture.close();console.log('Browser checks passed: search, filters, save persistence, channel videos, notes, completion, player cleanup, empty state, mobile, account dialog.');
 })().catch(e=>{console.error(e);process.exit(1);});
