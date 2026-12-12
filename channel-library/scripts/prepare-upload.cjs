@@ -15,6 +15,7 @@ sources.push('scripts/cache-files.mjs','scripts/channel-page.mjs','scripts/rss-p
 sources.push('scripts/title-translator.mjs','scripts/translate-existing.mjs','tests/bilingual-browser.cjs','supabase/migrations/20261212070556_bilingual_video_titles.sql');
 sources.push('supabase/migrations/20261212072831_inline_catalog_moderation.sql','tests/inline-admin-browser.cjs');
 sources.push('supabase/migrations/20261212075456_optimize_catalog_clock_batches.sql');
+sources.push('supabase/migrations/20261212083344_safe_catalog_clock_update.sql');
 const deployed=['index.html','favicon.svg','src/app.js','src/admin.js','src/admin.css','src/requests.js','src/requests.css','src/live-catalog.js','src/catalog.js','src/styles.css','config.json','catalog-meta.json','.nojekyll'];
 const entries=[{path:'.github/workflows/channel-library-daily.yml',mode:'100644',type:'blob',content:fs.readFileSync(path.resolve(root,'../.github/workflows/channel-library-daily.yml'),'utf8')}];
 deployed.push('catalog-cache.json','catalog.json','shorts-collection-report.json');

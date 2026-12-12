@@ -20,6 +20,7 @@ async function createFixture(){
  await db.exec(fs.readFileSync('supabase/migrations/20261212070556_bilingual_video_titles.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261212072831_inline_catalog_moderation.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261212075456_optimize_catalog_clock_batches.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261212083344_safe_catalog_clock_update.sql','utf8'));
  let queue=Promise.resolve();
  const call=(name,args,uid)=>{const work=queue.then(async()=>{await db.exec(`reset role;set role ${uid?'authenticated':'anon'}`);await db.query(`select set_config('test.uid',$1,false)`,[uid||'']);if(!/^ms_library_[a-z_]+$/.test(name))throw new Error('Invalid RPC');const entries=Object.entries(args);for(const [k]of entries)if(!/^p_[a-z_]+$/.test(k))throw new Error('Invalid RPC argument');const sql=`select public.${name}(${entries.map(([k],i)=>`${k} => $${i+1}`).join(',')}) as value`;return (await db.query(sql,entries.map(([,v])=>v))).rows[0].value;});queue=work.catch(()=>{});return work;};
  return {db,call,channels,videos,shorts,close:()=>db.close()};
