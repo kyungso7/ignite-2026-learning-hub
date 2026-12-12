@@ -4,6 +4,7 @@ function hydrate(channels,videos,manifest,meta){
  const parents=new Map(visibleChannels.map(c=>[c.id,c]));
  const visibleVideos=[...videos.values()].filter(v=>parents.has(v.channel_id)&&!excludedVideos.has(v.id)).map(v=>{const c=parents.get(v.channel_id);return {...v,key:'video:'+v.id,channel_name:c.name,channel_handle:c.handle,kind:c.kind,language:v.language||c.language,topics:v.topics||c.topics||[],description:'',url:'https://www.youtube.com/'+(v.format==='short'?'shorts/':'watch?v=')+v.id};});
  if(visibleVideos.length!==Number(manifest.video_count))throw new Error('목록이 변경되었습니다. 새로고침해 주세요.');
+ if(manifest.channel_count!==undefined&&visibleChannels.length!==Number(manifest.channel_count))throw new Error('채널 목록이 변경되었습니다. 새로고침해 주세요.');
  return {channels:visibleChannels,videos:visibleVideos,meta:{...meta,last_synced_at:manifest.last_synced_at,channel_count:visibleChannels.length,video_count:visibleVideos.length}};
 }
 export async function loadLiveCatalog(client,meta={},options={}){
@@ -23,7 +24,9 @@ export async function loadLiveCatalog(client,meta={},options={}){
     const delta=await rpc('ms_library_catalog_delta',{p_since:snapshot.snapshot_at,p_offset:offset});if(!Array.isArray(delta?.channels)||!Array.isArray(delta?.videos))throw new Error('변경 목록을 확인하지 못했습니다.');
     for(const c of delta.channels)channels.set(c.id,c);for(const v of delta.videos)videos.set(v.id,v);
    }
-   const latest=await rpc('ms_library_catalog_manifest',{p_since:snapshot.snapshot_at});if(latest.version!==manifest.version)continue;manifest=latest;
+   const latest=await rpc('ms_library_catalog_manifest',{p_since:snapshot.snapshot_at});
+   if(latest.version!==manifest.version){try{return hydrate(channels,videos,latest,{...meta,...snapshot.meta});}catch{continue;}}
+   manifest=latest;
   }
   return hydrate(channels,videos,manifest,{...meta,...snapshot.meta});
  }

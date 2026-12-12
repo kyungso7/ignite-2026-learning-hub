@@ -5,9 +5,9 @@
  <meta name="theme-color" content="#0c1019">
  <meta name="description" content="Microsoft 365, Copilot, Power Platform 채널과 영상을 한곳에서 찾는 코파일럿 클럽 유튜브 러닝 라이브러리">
  <title>Channel Library | 코파일럿 클럽</title>
- <link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./src/styles.css?v=source-ko-2">
- <link rel="stylesheet" href="./src/admin.css?v=source-ko-2">
- <link rel="stylesheet" href="./src/requests.css?v=source-ko-2">
+ <link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./src/styles.css?v=hashtags-3">
+ <link rel="stylesheet" href="./src/admin.css?v=hashtags-3">
+ <link rel="stylesheet" href="./src/requests.css?v=hashtags-3">
 </head>
 <body>
  <a class="skip" href="#results">검색 결과로 건너뛰기</a>
@@ -39,5 +39,5 @@
  <dialog id="accountDialog" aria-labelledby="accountTitle"><div class="dialog-head"><span class="eyebrow">YOUR LEARNING SPACE</span><button class="icon-button" data-close="accountDialog" aria-label="계정 창 닫기">✕</button></div><h2 id="accountTitle">배움을 이어가세요.</h2><p class="muted">이메일 인증으로 저장한 채널과 학습 기록을 동기화합니다.</p><div id="signedOut"><form id="emailForm"><label for="email">이메일 주소</label><input id="email" type="email" required autocomplete="email" placeholder="you@example.com"><button class="btn accent" type="submit">인증 코드 받기</button></form><form id="otpForm" hidden><label for="otp">이메일로 받은 인증 코드</label><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" required maxlength="10"><button class="btn accent" type="submit">인증하고 로그인</button></form><p class="small muted">로그인 전 기록은 이 브라우저에만 저장됩니다.</p></div><div id="signedIn" hidden><p id="currentUser"></p><p id="syncStatus" role="status"></p><button id="retrySync" class="btn" hidden>저장 다시 시도</button><button class="btn" id="importGuest">이 브라우저의 비로그인 기록 가져오기</button><button class="btn" id="signOut">로그아웃</button></div><p id="authMessage" role="status" aria-live="polite"></p></dialog>
  <dialog id="aboutDialog" aria-labelledby="aboutTitle"><div class="dialog-head"><h2 id="aboutTitle">라이브러리 데이터 안내</h2><button class="icon-button" data-close="aboutDialog" aria-label="데이터 안내 닫기">✕</button></div><p id="aboutData"></p><p>채널 이름과 공개 소개에 등장하는 Microsoft 제품을 기준으로 자동 분류했습니다. 여러 제품을 다루는 채널의 영상에는 관련 없는 콘텐츠가 포함될 수 있습니다. 언어 분류는 제목과 채널 소개를 기반으로 합니다.</p><p>매일 한국시간 새벽 3시에 최근 영상과 쇼츠를 확인해 목록을 갱신합니다. 채널별 최근 목록을 확인하므로 전체 업로드 이력과는 차이가 있을 수 있습니다. 날짜가 없는 영상은 수집 순서대로 표시합니다.</p><p>이 사이트는 Microsoft 또는 YouTube의 공식 서비스가 아닙니다. 영상의 권리와 재생 정책은 원본 채널에 있습니다.</p><p class="small muted" id="cloudStatus">학습 기록: 이 브라우저에 저장</p></dialog>
  <div id="toast" role="status" aria-live="polite" hidden></div>
- <script src="./vendor/supabase.js" defer></script><script type="module" src="./src/app.js?v=source-ko-2"></script>
+ <script src="./vendor/supabase.js" defer></script><script type="module" src="./src/app.js?v=hashtags-3"></script>
 </body></html>

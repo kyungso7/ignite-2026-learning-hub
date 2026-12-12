@@ -21,14 +21,14 @@ export function normalizeSearch(value=''){
   [/팀즈|팀스|\bteams\b/g,'teams'],[/셰어포인트|쉐어포인트|sharepoint/g,'sharepoint'],[/애저|\bazure\b/g,'azure'],
   [/엑셀|\bexcel\b/g,'excel'],[/아웃룩|\boutlook\b/g,'outlook'],[/파워포인트|power\s*point/g,'powerpoint'],[/에이전트|\bagents?\b/g,'agent']
  ])s=s.replace(pattern,word);
- return s.replace(/[()\[\]{}:;,!?·｜|/\\“”"'’‘_-]/g,' ').replace(/\s+/g,' ').trim();
+ return s.replace(/[#()\[\]{}:;,!?·｜|/\\“”"'’‘_-]/g,' ').replace(/\s+/g,' ').trim();
 }
 const searchCache=new WeakMap();
 export function searchItems(items,{query='',topic='',language='',kind='',channel='',savedOnly=false,saved={}}={}) {
  const terms=normalizeSearch(query).split(/\s+/).filter(Boolean);
  return items.filter(item=>{
   if(topic&&!item.topics.includes(topic)||language&&item.language!==language||kind&&item.kind!==kind||channel&&item.channel_handle!==channel||savedOnly&&!saved[item.key])return false;
-  const raw=[item.name,item.title_ko,item.title,item.handle,item.channel_name,item.description,...item.topics].filter(Boolean).join(' ');let indexed=searchCache.get(item);
+  const raw=[item.name,item.title_ko,item.title,item.handle,item.channel_name,item.description,...item.topics,...(item.hashtags||[])].filter(Boolean).join(' ');let indexed=searchCache.get(item);
   if(!indexed||indexed.raw!==raw){const text=normalizeSearch(raw);indexed={raw,text,compact:text.replace(/\s/g,'')};searchCache.set(item,indexed);}
   return terms.every(term=>indexed.text.includes(term)||indexed.compact.includes(term));
  });

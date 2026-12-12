@@ -11,6 +11,9 @@ on:
       - 'channel-library/scripts/daily-collector.mjs'
       - 'channel-library/scripts/rss-parser.mjs'
       - 'channel-library/scripts/channel-page.mjs'
+      - 'channel-library/scripts/video-metadata.mjs'
+      - 'channel-library/scripts/sync-video-metadata.mjs'
+      - 'channel-library/scripts/sync-client.mjs'
 permissions:
   contents: write
   id-token: write
@@ -41,6 +44,51 @@ jobs:
           git add channels/catalog-cache.json channels/cache channels/sync-state.json channels/sync-report.json
           if ! git diff --cached --quiet; then
             git commit -m 'Refresh daily channel, video and Shorts catalog'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          gh api --method POST repos/kyungso7/ignite-2026-learning-hub/pages/builds --silent
+  metadata:
+    needs: sync
+    if: github.repository == 'kyungso7/ignite-2026-learning-hub' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Collect full descriptions and hashtags
+        run: node channel-library/scripts/sync-video-metadata.mjs --shard=${{ matrix.shard }}
+  publish-tags:
+    needs: [sync, metadata]
+    if: always() && needs.sync.result == 'success' && github.repository == 'kyungso7/ignite-2026-learning-hub' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Export searchable hashtags to public cache
+        run: node channel-library/scripts/daily-sync.mjs --export-only
+      - name: Publish searchable catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add channels/catalog-cache.json channels/cache
+          if ! git diff --cached --quiet; then
+            git commit -m 'Refresh video description hashtags'
             git pull --rebase origin main
             git push origin HEAD:main
           fi
