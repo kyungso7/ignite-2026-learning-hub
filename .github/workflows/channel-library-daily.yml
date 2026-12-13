@@ -16,6 +16,7 @@ on:
       - 'channel-library/scripts/sync-client.mjs'
       - 'channel-library/scripts/detect-language.mjs'
       - 'channel-library/scripts/cache-files.mjs'
+      - 'channel-library/scripts/video-statistics.mjs'
 permissions:
   contents: write
   id-token: write

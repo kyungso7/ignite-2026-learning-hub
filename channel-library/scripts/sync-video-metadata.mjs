@@ -1,5 +1,6 @@
 import {worker} from './sync-client.mjs';
 import {fetchVideoMetadata,fetchMetadataBatch} from './video-metadata.mjs';
+import {syncStatistics} from './video-statistics.mjs';
 const shard=Number(process.argv.find(a=>a.startsWith('--shard='))?.split('=')[1]||0);
 if(!Number.isInteger(shard)||shard<0||shard>3)throw Error('Invalid metadata shard');
 const items=await worker('metadata_candidates',{shard}),started=Date.now();
@@ -20,7 +21,9 @@ if(apiKey){
  }
 }else await run();
 await saveQueue;await flush();
-const report={mode:apiKey?'youtube-data-api':'public-page-limited',api_requests:apiRequests,reason,shard,candidates:items.length,processed:cursor,saved:success,failed,remaining:items.length-cursor,stopped,duration_seconds:Math.round((Date.now()-started)/1000)};
+const statistics=stopped?{stopped:true,reason:'Metadata collection stopped'}:await syncStatistics({apiKey,shard,budget:200-apiRequests,worker,started});
+apiRequests+=statistics.api_requests||0;if(statistics.stopped&&!stopped){stopped=true;reason=statistics.reason;}
+const report={mode:apiKey?'youtube-data-api':'public-page-limited',api_requests:apiRequests,statistics,reason,shard,candidates:items.length,processed:cursor,saved:success,failed,remaining:items.length-cursor,stopped,duration_seconds:Math.round((Date.now()-started)/1000)};
 await worker('metadata_report',{shard,report});console.log(JSON.stringify(report));
 if(process.env.GITHUB_STEP_SUMMARY){const fs=await import('node:fs');fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'Description hashtags: '+JSON.stringify(report)+'\n');}
 if(stopped)throw Error(reason||'Description collection stopped; previous tags were preserved');

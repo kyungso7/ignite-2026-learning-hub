@@ -1,3 +1,4 @@
+import {recommendedVideos} from './recommendations.js?v=personalized-9';
 export const TOPICS = ['Copilot', 'Microsoft 365', 'Power Platform', 'Fabric & Power BI', 'Azure & AI', '보안 & 관리', '개발 도구', 'Windows'];
 const rules = [
  ['Copilot',/copilot|코파일럿/i],
@@ -33,8 +34,9 @@ export function searchItems(items,{query='',topic='',language='',kind='',channel
   return terms.every(term=>indexed.text.includes(term)||indexed.compact.includes(term));
  });
 }
-export function sortItems(items,sort='recommended') {
- return [...items].sort((a,b)=>sort==='name'?(a.name||a.title_ko||a.title).localeCompare(b.name||b.title_ko||b.title,'ko'):sort==='newest'?(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0):sort==='popular'?(b.subscriber_count||b.views||0)-(a.subscriber_count||a.views||0):(b.rank||0)-(a.rank||0));
+export function sortItems(items,sort='recommended',options={}) {
+ if(sort==='recommended'&&items.some(item=>item.title))return recommendedVideos(items,options);
+ return [...items].sort((a,b)=>sort==='name'?(a.name||a.title_ko||a.title).localeCompare(b.name||b.title_ko||b.title,'ko'):sort==='newest'?(Date.parse(b.published_at)||0)-(Date.parse(a.published_at)||0):sort==='popular'?(b.view_count??b.subscriber_count??b.views??0)-(a.view_count??a.subscriber_count??a.views??0):(b.rank||0)-(a.rank||0));
 }
 export function parseDuration(value='') {
  const m=value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);return m?Number(m[1]||0)*3600+Number(m[2]||0)*60+Number(m[3]||0):0;

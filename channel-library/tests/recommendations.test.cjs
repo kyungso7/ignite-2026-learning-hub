@@ -1,0 +1,25 @@
+const test=require('node:test'),assert=require('node:assert/strict');const {createFixture,root}=require('./browser-fixture.cjs');
+test('public recommendations use views, reactions and recency, ignore channel rank and handle missing counts',async()=>{
+ const {publicVideoScore,recommendedVideos,interestProfile}=await import('../src/recommendations.js'),now=Date.parse('2026-12-13T00:00:00Z'),v={id:'a',title:'A',view_count:10000,like_count:500,published_at:'2026-12-12',topics:['Copilot'],channel_id:'@a'};
+ assert.ok(publicVideoScore({...v,view_count:20000,like_count:1000},now)>publicVideoScore(v,now));assert.ok(publicVideoScore({...v,like_count:800},now)>publicVideoScore({...v,like_count:50},now));assert.ok(publicVideoScore(v,now)>publicVideoScore({...v,published_at:'2024-01-01'},now));
+ assert.ok(Number.isFinite(publicVideoScore({view_count:0,like_count:null},now)));assert.ok(Number.isFinite(publicVideoScore({view_count:'bad',published_at:'bad'},now)));
+ const a={...v,id:'a',rank:0},b={...v,id:'b',rank:9999,channel_id:'@b',topics:['Azure & AI']};assert.equal(recommendedVideos([b,a],{now})[0].id,'a');
+ for(const format of ['video','short']){const items=[{...a,format},{...b,format}],profile=interestProfile({channels:[{id:'@b',topics:b.topics}],videos:items},{'channel:@b':{saved:true}});assert.equal(recommendedVideos(items,{profile,now})[0].id,'b');profile.personal['video:b']={completed:true};assert.ok(recommendedVideos(items,{profile,now}).every(x=>x.format===format));}
+});
+test('statistics calls batch 50 IDs, preserve unavailable likes and enforce a shared request budget',async()=>{
+ const {fetchStatisticsBatch,syncStatistics}=await import('../scripts/video-statistics.mjs');const items=Array.from({length:101},(_,i)=>({id:'video'+String(i).padStart(6,'0')}));let calls=0;
+ const fetchImpl=async url=>{calls++;const u=new URL(url);assert.equal(u.pathname,'/youtube/v3/videos');assert.equal(u.searchParams.get('part'),'statistics,snippet');assert.ok(u.searchParams.get('id').split(',').length<=50);return new Response(JSON.stringify({items:u.searchParams.get('id').split(',').map(id=>({id,statistics:{viewCount:'1234'},snippet:{publishedAt:'2026-12-12T00:00:00Z'}}))}));};
+ assert.equal((await fetchStatisticsBatch(items.slice(0,1),{apiKey:'test-key',fetchImpl})).rows[0].like_count,null);
+ const saved=[],worker=async(op,args)=>op==='statistics_candidates'?items:(saved.push(...args.items),args.items.length);const report=await syncStatistics({apiKey:'test-key',shard:0,budget:2,worker,fetchImpl});assert.equal(report.api_requests,2);assert.equal(report.remaining,1);assert.equal(saved.length,100);assert.equal(calls,3);
+ await assert.rejects(fetchStatisticsBatch(items.slice(0,1),{apiKey:'test-key',fetchImpl:async()=>new Response('{}',{status:403})}),e=>!e.message.includes('test-key'));
+});
+test('service-only daily statistics preserve original, translations, tags, moderation and collected counters',async t=>{
+ const f=await createFixture();t.after(()=>f.close());const db=f.db,v=f.videos[0];await assert.rejects(f.call('ms_library_statistics_candidates',{p_shard:0},root),/permission denied/);await assert.rejects(f.call('ms_library_save_statistics',{p_items:[]},null),/permission denied/);
+ await db.exec('reset role;set role service_role');const before=(await db.query('select data from public.ms_library_videos where id=$1',[v.id])).rows[0].data;
+ const row={id:v.id,view_count:12345,like_count:234,published_at:'2026-12-12T00:00:00Z'};assert.equal((await db.query('select public.ms_library_save_statistics($1) n',[JSON.stringify([row])])).rows[0].n,1);
+ await db.query('select public.ms_library_daily_upsert($1)',[JSON.stringify([{...v,thumbnail:'https://i.ytimg.com/vi/'+v.id+'/hqdefault.jpg',format:'video'}])]);const after=(await db.query('select data from public.ms_library_videos where id=$1',[v.id])).rows[0].data;assert.equal(after.view_count,12345);assert.equal(after.like_count,234);assert.equal(after.title,before.title);assert.deepEqual(after.hashtags,before.hashtags);
+ const exported=(await f.call('ms_library_catalog_delta',{p_since:'1970-01-01'},null)).videos.find(x=>x.id===v.id);assert.equal(exported.like_count,234);assert.equal('description' in exported,false);
+ await f.call('ms_library_set_video_visible',{p_id:v.id,p_visible:false},root);await db.exec('reset role;set role service_role');assert.equal((await db.query('select public.ms_library_save_statistics($1) n',[JSON.stringify([{...row,view_count:100000}])])).rows[0].n,0);assert.equal((await db.query('select is_visible,data from public.ms_library_videos where id=$1',[v.id])).rows[0].is_visible,false);
+ const ids=[];for(let shard=0;shard<4;shard++)ids.push(...(await db.query('select public.ms_library_statistics_candidates($1) d',[shard])).rows[0].d.map(x=>x.id));assert.equal(new Set(ids).size,ids.length);assert.equal(ids.includes(v.id),false);
+ await assert.rejects(db.query('select public.ms_library_save_statistics($1)',[JSON.stringify([{...row,view_count:-1}])]),/Invalid view count/);
+});

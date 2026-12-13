@@ -1,5 +1,5 @@
-import {CHANNEL_LANGUAGES,languageName,languageOptions} from './languages.js?v=fast-start-8';
-import {TOPICS} from './catalog.js?v=fast-start-8';
+import {CHANNEL_LANGUAGES,languageName,languageOptions} from './languages.js?v=personalized-9';
+import {TOPICS} from './catalog.js?v=personalized-9';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const actions={add:'추가',delete:'삭제',hide:'숨김'};

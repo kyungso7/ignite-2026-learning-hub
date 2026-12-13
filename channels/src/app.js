@@ -1,9 +1,10 @@
-import {hasVerifiedEmail} from './auth.js?v=fast-start-8';
-import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=fast-start-8';
-import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=fast-start-8';
-import {loadLiveCatalog} from './live-catalog.js?v=fast-start-8';
-import {createAdmin} from './admin.js?v=fast-start-8';
-import {createRequests} from './requests.js?v=fast-start-8';
+import {hasVerifiedEmail} from './auth.js?v=personalized-9';
+import {interestProfile} from './recommendations.js?v=personalized-9';
+import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=personalized-9';
+import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=personalized-9';
+import {loadLiveCatalog} from './live-catalog.js?v=personalized-9';
+import {createAdmin} from './admin.js?v=personalized-9';
+import {createRequests} from './requests.js?v=personalized-9';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');
@@ -55,7 +56,8 @@ function initials(name){return name.replace(/^Microsoft\s*/,'MS ').split(/\s+/).
 function isYouTubeAvatar(value){try{const u=new URL(value);return u.protocol==='https:'&&['yt3.googleusercontent.com','yt3.ggpht.com'].includes(u.hostname);}catch{return false;}}
 function inlineAdmin(item){if(!admin.isAdmin())return '';const name=item.title?videoTitle(item):item.name;return `<div class="quick-admin-controls"><span>관리자</span><button class="btn" data-inline-admin="hide" data-item="${esc(item.key)}" aria-label="${esc(name)} 숨김">숨김</button><button class="btn danger" data-inline-admin="delete" data-item="${esc(item.key)}" aria-label="${esc(name)} 삭제">삭제</button></div>`;}
 function channelCard(c){const count=(c.video_count??catalog.videos.filter(v=>v.channel_id===c.id).length);return `<article class="card channel-card"><div class="card-top ${isYouTubeAvatar(c.banner_url)?'has-channel-banner':''}">${isYouTubeAvatar(c.banner_url)?`<img class="channel-banner" src="${esc(c.banner_url)}" alt="${esc(c.name)} 채널 배너" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<span class="card-mark"><span>${esc(initials(c.name))}</span>${isYouTubeAvatar(c.avatar_url)?`<img class="channel-avatar" src="${esc(c.avatar_url)}" alt="${esc(c.name)} 채널 로고" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="mini-type">${c.kind==='official'?'MICROSOFT OFFICIAL':'COMMUNITY CREATOR'}</span></div>${saveButton(c)}<div class="card-body"><div class="channel-title"><h3>${esc(c.name)}</h3>${c.kind==='official'?'<span class="official-check" aria-label="공식 채널">✦</span>':''}</div><p class="handle">${esc(c.handle)}</p><p class="description">${esc(c.description||'이 채널에서 Microsoft 기술과 새로운 아이디어를 만나보세요.')}</p>${tags(c)}<p class="card-meta">${languageName(c.language)} <span aria-hidden="true">·</span> 수집 영상 ${number(count)}개</p><div class="card-bottom"><button class="btn" data-detail="${esc(c.key)}">채널 살펴보기 ↗</button><a class="external" href="${esc(c.url)}" target="_blank" rel="noopener">YouTube ↗</a></div>${inlineAdmin(c)}</div></article>`;}
-function videoCard(v){return `<article class="card video-card ${v.format==='short'?'short-card':''}"><button class="video-thumb" data-detail="${esc(v.key)}" aria-label="${esc(videoTitle(v))} 상세 보기"><img src="${esc(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true"><span class="play" aria-hidden="true">▶</span>${v.format==='short'?'<span class="duration">SHORTS</span>':v.duration?`<span class="duration">${esc(v.duration)}</span>`:''}</button><div class="card-body"><p class="handle">${esc(v.channel_name)}</p><h3>${esc(videoTitle(v))}</h3><p class="card-meta">${esc(languageName(v.language))} · ${esc(v.published_label||'업로드일 미제공')} ${v.views_label?'· '+esc(v.views_label):''}</p>${tags(v)}${hashtagList(v,4)}<div class="card-bottom"><button class="btn" data-detail="${esc(v.key)}">영상 보기 ▷</button>${stateFor(v).completed?'<span class="completed">✓ 시청 완료</span>':''}${saveButton(v)}</div>${inlineAdmin(v)}</div></article>`;}
+function videoMetrics(v){const views=Number.isSafeInteger(v.view_count)?'조회수 '+number(v.view_count):v.views_label||'';return [views,Number.isSafeInteger(v.like_count)?'좋아요 '+number(v.like_count):''].filter(Boolean).join(' · ');}
+function videoCard(v){return `<article class="card video-card ${v.format==='short'?'short-card':''}"><button class="video-thumb" data-detail="${esc(v.key)}" aria-label="${esc(videoTitle(v))} 상세 보기"><img src="${esc(v.thumbnail)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true"><span class="play" aria-hidden="true">▶</span>${v.format==='short'?'<span class="duration">SHORTS</span>':v.duration?`<span class="duration">${esc(v.duration)}</span>`:''}</button><div class="card-body"><p class="handle">${esc(v.channel_name)}</p><h3>${esc(videoTitle(v))}</h3><p class="card-meta">${esc(languageName(v.language))} · ${esc(v.published_label||'업로드일 미제공')} ${videoMetrics(v)?'· '+esc(videoMetrics(v)):''}</p>${tags(v)}${hashtagList(v,4)}<div class="card-bottom"><button class="btn" data-detail="${esc(v.key)}">영상 보기 ▷</button>${stateFor(v).completed?'<span class="completed">✓ 시청 완료</span>':''}${saveButton(v)}</div>${inlineAdmin(v)}</div></article>`;}
 function readFilters(){return {query:$('query').value,topic,language:$('language').value,kind:$('kind').value,channel:mode!=='channels'?$('channelFilter').value:''};}
 function updateUrl(){const params=new URLSearchParams();const f=readFilters();for(const [k,v]of Object.entries(f))if(v)params.set(k,v);if(view==='saved'&&mode!=='channels')params.set('mode',mode);if($('sort').value!=='recommended')params.set('sort',$('sort').value);const hash='#'+view+(params.size?'?'+params:'');history.replaceState(null,'',hash);}
 function setLanguageOptions(selected=$('language').value){
@@ -90,7 +92,10 @@ function render(){
  if(isSaved)items=items.filter(i=>{const s=stateFor(i);return $('saveFilter').value==='completed'?s.completed:$('saveFilter').value==='all'?(s.saved||s.completed||s.notes):s.saved;});
  let sort=$('sort').value;
  if(sort==='newest'&&!isVideo)sort='recommended';
- items=sortItems(items,sort);
+ const profile=isVideo&&hasVerifiedEmail(user)&&!cloudLoading?interestProfile(catalog,personal):null;
+ $('recommendationNote').hidden=!isVideo||sort!=='recommended';$('recommendationNote').textContent=profile?.signals?'내 추천 · 이 사이트의 즐겨찾기·시청 완료에서 파악한 관심 채널·주제와 조회수·좋아요 반응·최신성을 반영합니다. 시청 완료한 영상은 우선순위를 낮춥니다.':'추천 기준 · 조회수·좋아요 반응·최신성을 반영합니다. 로그인 후 즐겨찾기·시청 완료 기록이 쌓이면 관심사에 맞춰 추천합니다.';
+ if(catalog.partial&&isVideo&&sort==='recommended')$('recommendationNote').textContent+=' 전체 영상이 준비되면 추천 순서를 갱신합니다.';
+ items=sortItems(items,sort,{profile});
  const total=catalog.partial&&isVideo?Number(isShort?catalog.meta.shorts_count:catalog.meta.longform_count):items.length;
  if(catalog.partial&&isVideo&&total>0&&!items.length){$('resultCount').textContent='전체 목록을 준비하고 있습니다.';$('results').innerHTML='<div class="loading">검색할 영상 목록을 불러오는 중입니다.</div>';$('pagination').replaceChildren();updateUrl();return;}
  const pages=Math.max(1,Math.ceil(total/pageSize));page=Math.min(page,pages);
