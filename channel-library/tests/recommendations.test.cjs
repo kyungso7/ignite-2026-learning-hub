@@ -4,6 +4,7 @@ test('public recommendations use views, reactions and recency, ignore channel ra
  assert.ok(publicVideoScore({...v,view_count:20000,like_count:1000},now)>publicVideoScore(v,now));assert.ok(publicVideoScore({...v,like_count:800},now)>publicVideoScore({...v,like_count:50},now));assert.ok(publicVideoScore(v,now)>publicVideoScore({...v,published_at:'2024-01-01'},now));
  assert.ok(Number.isFinite(publicVideoScore({view_count:0,like_count:null},now)));assert.ok(Number.isFinite(publicVideoScore({view_count:'bad',published_at:'bad'},now)));
  const a={...v,id:'a',rank:0},b={...v,id:'b',rank:9999,channel_id:'@b',topics:['Azure & AI']};assert.equal(recommendedVideos([b,a],{now})[0].id,'a');
+ const completedProfile=interestProfile({channels:[{id:'@a',topics:a.topics},{id:'@b',topics:b.topics}],videos:[a,b]},{'channel:@a':{saved:true},'channel:@b':{saved:true},'video:a':{completed:true}});assert.equal(recommendedVideos([a,b],{profile:completedProfile,now})[0].id,'b');
  for(const format of ['video','short']){const items=[{...a,format},{...b,format}],profile=interestProfile({channels:[{id:'@b',topics:b.topics}],videos:items},{'channel:@b':{saved:true}});assert.equal(recommendedVideos(items,{profile,now})[0].id,'b');profile.personal['video:b']={completed:true};assert.ok(recommendedVideos(items,{profile,now}).every(x=>x.format===format));}
 });
 test('statistics calls batch 50 IDs, preserve unavailable likes and enforce a shared request budget',async()=>{
