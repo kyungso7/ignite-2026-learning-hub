@@ -1,9 +1,9 @@
-import {hasVerifiedEmail} from './auth.js?v=fast-start-7';
-import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=fast-start-7';
-import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=fast-start-7';
-import {loadLiveCatalog} from './live-catalog.js?v=fast-start-7';
-import {createAdmin} from './admin.js?v=fast-start-7';
-import {createRequests} from './requests.js?v=fast-start-7';
+import {hasVerifiedEmail} from './auth.js?v=fast-start-8';
+import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=fast-start-8';
+import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=fast-start-8';
+import {loadLiveCatalog} from './live-catalog.js?v=fast-start-8';
+import {createAdmin} from './admin.js?v=fast-start-8';
+import {createRequests} from './requests.js?v=fast-start-8';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');
@@ -92,8 +92,9 @@ function render(){
  if(sort==='newest'&&!isVideo)sort='recommended';
  items=sortItems(items,sort);
  const total=catalog.partial&&isVideo?Number(isShort?catalog.meta.shorts_count:catalog.meta.longform_count):items.length;
+ if(catalog.partial&&isVideo&&total>0&&!items.length){$('resultCount').textContent='전체 목록을 준비하고 있습니다.';$('results').innerHTML='<div class="loading">검색할 영상 목록을 불러오는 중입니다.</div>';$('pagination').replaceChildren();updateUrl();return;}
  const pages=Math.max(1,Math.ceil(total/pageSize));page=Math.min(page,pages);
- $('resultCount').innerHTML=`${isShort?'쇼츠':isVideo?'영상':'채널'} <b>${number(total)}</b>개 ${total?`<span>· ${number((page-1)*pageSize+1)}–${number(Math.min(page*pageSize,total))}</span>`:''}`;
+ $('resultCount').innerHTML=`${isShort?'쇼츠':isVideo?'영상':'채널'} <b>${number(total)}</b>개 ${total?`<span>· ${number((page-1)*pageSize+1)}–${number(Math.min(page*pageSize,total,catalog.partial&&isVideo?items.length:total))}</span>`:''}`;
  const selected=catalog.channels.find(c=>c.handle===$('channelFilter').value);
  $('contextNote').hidden=!(selected&&isVideo)||isSaved;
  $('contextNote').textContent=selected?`${selected.name} 채널의 수집 영상을 보고 있습니다. 필터 초기화로 전체 영상을 볼 수 있습니다.`:'';
