@@ -1,5 +1,6 @@
 const fs=require('node:fs');const path=require('node:path');
 const root=path.resolve(__dirname,'..');
+if(process.argv[2]==='--help-assets'){const manifest=fs.readFileSync(path.join(root,'src/help-images.js'),'utf8');process.stdout.write(JSON.stringify([...manifest.matchAll(/assets\/help\/[a-z]+-[a-f0-9]{12}\.jpg/g)].map(([file])=>({paths:['channel-library/'+file,'channels/'+file],encoding:'base64',content:fs.readFileSync(path.join(root,file)).toString('base64')}))));return;}
 if(process.argv[2]==='--cache-batch'){const manifest=JSON.parse(fs.readFileSync(path.join(root,'dist/catalog-cache.json'),'utf8'));const file=manifest.video_files[Number(process.argv[3])];if(!file)throw new Error('Invalid batch');process.stdout.write(JSON.stringify([{path:'channels/'+file,mode:'100644',type:'blob',content:fs.readFileSync(path.join(root,'dist',file),'utf8')}]));return;}
 if(process.argv[2]==='--shorts-batch'){
  const index=Number(process.argv[3]);if(!Number.isSafeInteger(index)||index<0)throw new Error('Invalid snapshot batch');
@@ -22,9 +23,11 @@ sources.push('src/languages.js','scripts/detect-language.mjs','tests/languages.t
 sources.push('src/auth.js','tests/favorites.test.cjs','tests/favorites-browser.cjs','supabase/migrations/20261213072850_verified_email_favorites.sql');
 sources.push('tests/fast-start.test.cjs','tests/fast-start-browser.cjs','supabase/migrations/20261213075414_fast_catalog_bootstrap.sql');
 sources.push('src/recommendations.js','scripts/video-statistics.mjs','tests/recommendations.test.cjs','tests/recommendations-browser.cjs','supabase/migrations/20261213081659_personalized_video_recommendations.sql');
+sources.push('AGENTS.md','src/help.js','src/help-images.js','src/help.css','scripts/capture-help-screens.cjs','tests/help.test.cjs','tests/help-browser.cjs');
 const deployed=['index.html','favicon.svg','src/app.js','src/admin.js','src/admin.css','src/requests.js','src/requests.css','src/live-catalog.js','src/catalog.js','src/styles.css','config.json','catalog-meta.json','.nojekyll'];
 const entries=[{path:'.github/workflows/channel-library-daily.yml',mode:'100644',type:'blob',content:fs.readFileSync(path.resolve(root,'../.github/workflows/channel-library-daily.yml'),'utf8')}];
 deployed.push('src/languages.js','src/auth.js','src/recommendations.js');
+deployed.push('src/help.js','src/help-images.js','src/help.css');
 deployed.push('catalog-cache.json','catalog.json','shorts-collection-report.json');
 for(const file of sources)entries.push({path:'channel-library/'+file,mode:'100644',type:'blob',content:fs.readFileSync(path.join(root,file),'utf8')});
 for(const file of deployed)entries.push({path:'channels/'+file,mode:'100644',type:'blob',content:fs.readFileSync(path.join(root,'dist',file),'utf8')});

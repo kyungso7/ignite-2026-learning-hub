@@ -1,7 +1,7 @@
 const fs=require('node:fs');const path=require('node:path');
 const root=path.resolve(__dirname,'..');const out=path.join(root,'dist');
 fs.mkdirSync(out,{recursive:true});
-for(const file of ['index.html','favicon.svg','src/app.js','src/admin.js','src/admin.css','src/requests.js','src/requests.css','src/live-catalog.js','src/catalog.js','src/languages.js','src/auth.js','src/recommendations.js','src/styles.css']){const dest=path.join(out,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);}
+for(const file of ['index.html','favicon.svg','src/app.js','src/admin.js','src/admin.css','src/requests.js','src/requests.css','src/live-catalog.js','src/catalog.js','src/languages.js','src/auth.js','src/recommendations.js','src/help.js','src/help-images.js','src/help.css','src/styles.css']){const dest=path.join(out,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,file),dest);}
 fs.mkdirSync(path.join(out,'vendor'),{recursive:true});fs.copyFileSync(path.join(root,'node_modules/@supabase/supabase-js/dist/umd/supabase.js'),path.join(out,'vendor/supabase.js'));
 const channels=JSON.parse(fs.readFileSync(path.join(root,'data/channels.json'),'utf8'));
 const sourceVideos=JSON.parse(fs.readFileSync(path.join(root,'data/videos.json'),'utf8'));
@@ -23,3 +23,5 @@ fs.writeFileSync(path.join(out,'config.json'),JSON.stringify(config));fs.writeFi
 const cacheSource=fs.existsSync(path.join(root,'data/catalog-cache.json'))?path.join(root,'data'):path.resolve(root,'../channels');
 if(fs.existsSync(path.join(cacheSource,'catalog-cache.json'))){const cached=JSON.parse(fs.readFileSync(path.join(cacheSource,'catalog-cache.json'),'utf8'));fs.copyFileSync(path.join(cacheSource,'catalog-cache.json'),path.join(out,'catalog-cache.json'));fs.mkdirSync(path.join(out,'cache'),{recursive:true});for(const file of cached.video_files){if(!/^cache\/cards-[a-f0-9]{12}-\d{3,4}\.json$/.test(file))throw new Error('Invalid cache file');fs.copyFileSync(path.join(cacheSource,file),path.join(out,file));}}
 console.log(`Built ${channels.length} channels, ${videos.length} videos and ${shorts.length} Shorts to ${out}`);
+
+const helpSource=fs.readFileSync(path.join(root,'src/help-images.js'),'utf8');for(const image of helpSource.matchAll(/assets\/help\/[a-z]+-[a-f0-9]{12}\.jpg/g)){const dest=path.join(out,image[0]);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(root,image[0]),dest);}

@@ -1,10 +1,10 @@
-import {hasVerifiedEmail} from './auth.js?v=personalized-9';
-import {interestProfile} from './recommendations.js?v=personalized-9';
-import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=personalized-9';
-import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=personalized-9';
-import {loadLiveCatalog} from './live-catalog.js?v=personalized-9';
-import {createAdmin} from './admin.js?v=personalized-9';
-import {createRequests} from './requests.js?v=personalized-9';
+import {hasVerifiedEmail} from './auth.js?v=guide-10';
+import {interestProfile} from './recommendations.js?v=guide-10';
+import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=guide-10';
+import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=guide-10';
+import {loadLiveCatalog} from './live-catalog.js?v=guide-10';
+import {createAdmin} from './admin.js?v=guide-10';
+import {createRequests} from './requests.js?v=guide-10';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');
@@ -16,6 +16,14 @@ const pageSize=24;
 const byKey=new Map();
 let emailForCode='',pendingFavorite=null;
 let catalogReady=false,catalogError='',catalogRevision=0,publicCloud=null,authReady=false,fullCatalogLoad=null;
+let helpPage=null,helpLoad=null;
+document.querySelector('.skip').addEventListener('click',event=>{if(view==='help'&&$('helpTitle')){event.preventDefault();$('helpTitle').focus();}});
+function renderHelp(){
+ if(helpPage){helpPage.render();return;}
+ if(helpLoad)return;
+ if(!document.getElementById('helpStyles')){const style=document.createElement('link');style.id='helpStyles';style.rel='stylesheet';style.href='./src/help.css?v=guide-10';document.head.append(style);}
+ helpLoad=import('./help.js?v=guide-10').then(({createHelp})=>{helpPage=createHelp({panel:$('helpPanel'),openAccount:()=>openDialog('accountDialog')});helpPage.render();}).catch(()=>{helpLoad=null;$('helpPanel').innerHTML='<div class="empty"><h1 id="helpTitle">이용 안내를 불러오지 못했습니다.</h1><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p><button class="btn" id="retryHelp">다시 불러오기</button></div>';$('retryHelp').onclick=renderHelp;});
+}
 const admin=createAdmin({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog'),onCatalogChanged:()=>refreshCatalog(),onPermissionChanged:()=>{if(view!=='admin')render();}});
 const requests=createRequests({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog')});
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200);}
@@ -65,16 +73,19 @@ function setLanguageOptions(selected=$('language').value){
  const available=mode==='channels'?[]:Object.keys(mode==='shorts'?catalog.meta.shorts_languages||{}:catalog.meta.video_languages||{}).map(language=>({language}));
  const options=languageOptions([...items,...available],selected);$('language').replaceChildren();for(const l of [{code:'',name:'모든 언어'},...options]){const o=document.createElement('option');o.value=l.code;o.textContent=l.name;$('language').append(o);}$('language').value=selected?normalizeLanguage(selected):'';
 }
-function parseRoute(){const [name,qs='']=location.hash.slice(1).split('?');view=['channels','videos','shorts','saved','admin','requests'].includes(name)?name:'channels';if(['admin','requests'].includes(view)){render();return;}const p=new URLSearchParams(qs);mode=view==='saved'?(['videos','shorts'].includes(p.get('mode'))?p.get('mode'):'channels'):view;topic=TOPICS.includes(p.get('topic'))?p.get('topic'):'';$('query').value=p.get('query')||'';setLanguageOptions(p.get('language')||'');$('kind').value=['official','community'].includes(p.get('kind'))?p.get('kind'):'';$('channelFilter').value=p.get('channel')||'';$('sort').value=['name','newest','popular'].includes(p.get('sort'))?p.get('sort'):'recommended';page=1;render();}
+function parseRoute(){const [name,qs='']=location.hash.slice(1).split('?');view=['channels','videos','shorts','saved','admin','requests','help'].includes(name)?name:'channels';if(['admin','requests','help'].includes(view)){render();return;}const p=new URLSearchParams(qs);mode=view==='saved'?(['videos','shorts'].includes(p.get('mode'))?p.get('mode'):'channels'):view;topic=TOPICS.includes(p.get('topic'))?p.get('topic'):'';$('query').value=p.get('query')||'';setLanguageOptions(p.get('language')||'');$('kind').value=['official','community'].includes(p.get('kind'))?p.get('kind'):'';$('channelFilter').value=p.get('channel')||'';$('sort').value=['name','newest','popular'].includes(p.get('sort'))?p.get('sort'):'recommended';page=1;render();}
 function render(){
  const adminView=view==='admin';
  const requestView=view==='requests';
- for(const section of document.querySelectorAll('main>.hero,main>.stats,main>.browse,main>.bottom-note'))section.hidden=adminView||requestView;
+ const helpView=view==='help';
+ for(const section of document.querySelectorAll('main>.hero,main>.stats,main>.browse,main>.bottom-note'))section.hidden=adminView||requestView||helpView;
  $('adminPanel').hidden=!adminView;
  $('requestsPanel').hidden=!requestView;
+ $('helpPanel').hidden=!helpView;
  document.querySelectorAll('nav [data-view]').forEach(a=>a.setAttribute('aria-current',a.dataset.view===view?'page':'false'));
  if(adminView){admin.render();return;}
  if(requestView){requests.render();return;}
+ if(helpView){renderHelp();return;}
  if(!catalogReady){$('resultCount').textContent=catalogError?'카탈로그 연결 실패':'공개 목록을 불러오는 중입니다.';$('results').innerHTML=catalogError?'<div class="empty"><h3>라이브러리를 불러오지 못했습니다.</h3><p>연결 상태를 확인하고 새로고침해 주세요.</p><button class="btn" id="reload">다시 불러오기</button></div>':'<div class="loading">공개 목록을 불러오고 있습니다.</div>';$('pagination').replaceChildren();if($('reload'))$('reload').onclick=()=>refreshCatalog().catch(()=>{});return;}
  setLanguageOptions();
  const isSaved=view==='saved';const isVideo=mode!=='channels';const isShort=mode==='shorts';$('results').classList.toggle('shorts-grid',isShort);
@@ -139,7 +150,7 @@ let inputTimer;$('query').oninput=()=>{clearTimeout(inputTimer);inputTimer=setTi
 for(const id of ['language','kind','channelFilter','saveFilter','sort'])$(id).onchange=()=>{page=1;render();};
 $('resetFilters').onclick=resetFilters;
 window.addEventListener('hashchange',parseRoute);
-document.addEventListener('keydown',e=>{if(!['admin','requests'].includes(view)&&e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('query').focus();}});
+document.addEventListener('keydown',e=>{if(!['admin','requests','help'].includes(view)&&e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.querySelector('dialog[open]')){e.preventDefault();$('query').focus();}});
 for(const id of ['accountButton','bottomAccount'])$(id).onclick=()=>openDialog('accountDialog');
 $('aboutButton').onclick=()=>openDialog('aboutDialog');
 async function loadUser(next){

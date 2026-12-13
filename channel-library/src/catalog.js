@@ -1,4 +1,4 @@
-import {recommendedVideos} from './recommendations.js?v=personalized-9';
+import {recommendedVideos} from './recommendations.js?v=guide-10';
 export const TOPICS = ['Copilot', 'Microsoft 365', 'Power Platform', 'Fabric & Power BI', 'Azure & AI', '보안 & 관리', '개발 도구', 'Windows'];
 const rules = [
  ['Copilot',/copilot|코파일럿/i],
