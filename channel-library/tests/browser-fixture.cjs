@@ -26,6 +26,7 @@ async function createFixture(){
  await db.exec(fs.readFileSync('supabase/migrations/20261212092304_full_video_description_detail.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261212132727_multilingual_catalog_filters.sql','utf8'));
  await db.exec(fs.readFileSync('supabase/migrations/20261213072850_verified_email_favorites.sql','utf8'));
+ await db.exec(fs.readFileSync('supabase/migrations/20261213075414_fast_catalog_bootstrap.sql','utf8'));
  let queue=Promise.resolve();
  const call=(name,args,uid)=>{const work=queue.then(async()=>{await db.exec(`reset role;set role ${uid?'authenticated':'anon'}`);await db.query(`select set_config('test.uid',$1,false)`,[uid||'']);if(!/^ms_library_[a-z_]+$/.test(name))throw new Error('Invalid RPC');const entries=Object.entries(args);for(const [k]of entries)if(!/^p_[a-z_]+$/.test(k))throw new Error('Invalid RPC argument');const sql=`select public.${name}(${entries.map(([k],i)=>`${k} => $${i+1}`).join(',')}) as value`;return (await db.query(sql,entries.map(([,v])=>v))).rows[0].value;});queue=work.catch(()=>{});return work;};
  const stateOperation=(operation,body,uid)=>{const work=queue.then(async()=>{await db.exec(`reset role;set role ${uid?'authenticated':'anon'}`);await db.query("select set_config('test.uid',$1,false)",[uid||'']);if(operation==='select')return (await db.query('select item_key,saved,completed,notes from public.ms_library_state where user_id=$1 order by item_key limit 1000 offset $2',[body.user_id,body.offset||0])).rows;if(operation!=='upsert')throw Error('Invalid state operation');const r=body.row;await db.query('insert into public.ms_library_state(user_id,item_key,saved,completed,notes) values($1,$2,$3,$4,$5) on conflict(user_id,item_key) do update set saved=excluded.saved,completed=excluded.completed,notes=excluded.notes',[r.user_id,r.item_key,r.saved,r.completed,r.notes]);return null;});queue=work.catch(()=>{});return work;};
@@ -43,6 +44,7 @@ async function mountFixture(page,fixture,uid=null,options={}){
    catch(e){return route.fulfill({status:403,json:{message:e.message,code:e.code||'P0001'}});}
   }
   if(url.hostname!=='channel-library.test')return route.abort();
+  if(url.pathname==='/config.json')return route.fulfill({json:{url:'https://fixture.supabase.test',key:'fixture-publishable-key'}});
   if(url.pathname==='/catalog-cache.json')return route.fulfill({json:{schema:1,snapshot_at:'1970-01-01T00:00:00Z',channels:[],video_files:[],meta:{}}});
   if(url.pathname==='/vendor/supabase.js'){
    const profile=context.uid?{id:context.uid,email:context.uid===root?'kyoungsoo@futureworkers.club':'member@example.test',email_confirmed_at:options.emailVerified===false?null:new Date().toISOString()}:null;

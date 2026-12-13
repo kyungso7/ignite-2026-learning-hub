@@ -20,6 +20,7 @@ sources.push('scripts/video-metadata.mjs','scripts/sync-video-metadata.mjs','scr
 sources.push('scripts/sync-http.mjs','supabase/migrations/20261212090713_preserve_korean_source_titles.sql');
 sources.push('src/languages.js','scripts/detect-language.mjs','tests/languages.test.cjs','tests/languages-browser.cjs','supabase/migrations/20261212132727_multilingual_catalog_filters.sql');
 sources.push('src/auth.js','tests/favorites.test.cjs','tests/favorites-browser.cjs','supabase/migrations/20261213072850_verified_email_favorites.sql');
+sources.push('tests/fast-start.test.cjs','tests/fast-start-browser.cjs','supabase/migrations/20261213075414_fast_catalog_bootstrap.sql');
 const deployed=['index.html','favicon.svg','src/app.js','src/admin.js','src/admin.css','src/requests.js','src/requests.css','src/live-catalog.js','src/catalog.js','src/styles.css','config.json','catalog-meta.json','.nojekyll'];
 const entries=[{path:'.github/workflows/channel-library-daily.yml',mode:'100644',type:'blob',content:fs.readFileSync(path.resolve(root,'../.github/workflows/channel-library-daily.yml'),'utf8')}];
 deployed.push('src/languages.js','src/auth.js');

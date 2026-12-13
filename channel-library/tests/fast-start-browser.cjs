@@ -1,0 +1,17 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const {createFixture,mountFixture}=require('./browser-fixture.cjs');
+(async()=>{
+ const f=await createFixture(),{writeCatalogCache}=await import('../scripts/cache-files.mjs'),baseline=await f.call('ms_library_catalog_delta',{p_since:'1970-01-01'},null),since=(await f.db.query('select clock_timestamp() as t')).rows[0].t;
+ const dir=path.resolve('test-results/fast-cache');fs.mkdirSync(dir,{recursive:true});const snapshot=writeCatalogCache(dir,{...baseline,snapshot_at:since});
+ const browser=await chromium.launch({channel:'chrome',headless:true}),page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],shards=[];page.on('pageerror',e=>errors.push(e.message));await mountFixture(page,f);
+ let releaseAuth,releaseFull;const authGate=new Promise(r=>releaseAuth=r),fullGate=new Promise(r=>releaseFull=r);
+ await page.route('**/vendor/supabase.js',async route=>{await authGate;await route.fallback();});
+ await page.route('**/catalog-cache.json',route=>route.fulfill({json:snapshot}));
+ await page.route('**/cache/cards-*.json',async route=>{shards.push(route.request().url());await fullGate;return route.fulfill({contentType:'application/json',body:fs.readFileSync(path.join(dir,'cache',new URL(route.request().url()).pathname.split('/').pop()))});});
+ await page.goto('http://channel-library.test/',{waitUntil:'domcontentloaded'});await page.locator('.channel-card').first().waitFor();assert.equal(await page.locator('.channel-card').count(),24);assert.equal(shards.length,0);assert.equal(await page.locator('.save-button').first().isDisabled(),true);assert.match(await page.locator('#accountButton').innerText(),/계정 확인/);
+ await page.getByRole('link',{name:'영상 라이브러리',exact:true}).click();await page.locator('.video-card').first().waitFor();assert.equal(await page.locator('.video-card').count(),24);assert.match(await page.locator('#resultCount').innerText(),/300/);
+ const outside=baseline.videos.find(v=>v.format!=='short'&&!snapshot.preview_videos.some(p=>p.id===v.id));await page.locator('#query').fill(outside.title);await page.locator('#searchForm').evaluate(f=>f.requestSubmit());await page.getByText('검색할 영상 목록을 불러오는 중입니다.').waitFor();assert.equal(await page.locator('.video-card').count(),0);
+ releaseFull();await page.locator('.video-card').first().waitFor();assert.ok(await page.locator('.video-card').count()>0);assert.ok((await page.locator('.video-card h3').allInnerTexts()).some(s=>s.includes(outside.title)));assert.equal(await page.locator('.save-button').first().isDisabled(),true);
+ releaseAuth();await page.waitForFunction(()=>!document.querySelector('.save-button').disabled);await page.locator('.save-button').first().click();await page.locator('#accountDialog').waitFor({state:'visible'});assert.match(await page.locator('#authMessage').innerText(),/이메일 인증/);await page.keyboard.press('Escape');
+ await page.getByRole('link',{name:'쇼츠 라이브러리',exact:true}).click();await page.locator('.short-card').first().waitFor();assert.match(await page.locator('#resultCount').innerText(),/80/);assert.deepEqual(errors,[]);
+ await browser.close();await f.close();console.log('First channel/video paint precedes authentication and full shards; deferred full search, Shorts and verified favorite gates pass.');
+})().catch(e=>{console.error(e);process.exit(1);});
