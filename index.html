@@ -114,6 +114,12 @@
 .guide-grid .panel{margin:0;min-width:0}
 .guide-grid ol{display:grid;gap:12px;margin:6px 0 0;padding-left:1.65em}
 .guide-grid li::marker{color:var(--lime);font-weight:800}
+.session-facets{display:grid;gap:8px;min-width:0}
+.session-facet-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.session-facet-row .btn{min-height:30px;padding:4px 8px;text-align:left;overflow-wrap:anywhere;white-space:normal}
+.session-facet-choices{margin:3px 0;color:var(--mute)}
+.session-facet-choices summary{cursor:pointer;margin-bottom:5px}
+#catalogFacet{margin-bottom:10px}
 .guide-quick{margin:20px 0}
 .guide-example{display:grid;gap:10px;margin:0;background:#111827;padding:13px;border:1px solid var(--line);border-radius:10px}
 .guide-example figcaption{font-weight:750}
@@ -337,7 +343,7 @@ progress::-moz-progress-bar{background:var(--lime)}
    <h3>세션 찾기와 추천순</h3>
    <ol>
     <li><div><strong>비디오 라이브러리</strong>를 열고 세션명이나 세션 코드를 검색합니다.</div></li>
-    <li><div>공식 주제, 난이도, 자료 종류를 선택하면 검색 범위를 좁힐 수 있습니다.</div></li>
+    <li><div>공식 주제, 난이도, 자료 종류로 검색 범위를 좁힙니다. 세션의 발표자나 태그 버튼을 누르면 같은 발표자의 세션이나 같은 태그의 영상을 모아 볼 수 있습니다.</div></li>
     <li><div>로그인하면 <span class="pill done">추천순</span>으로 정렬됩니다. 관심 주제, 시청 기록, 북마크, 재생목록과 최근 30일 조회수를 반영합니다.</div></li>
    </ol>
   </article>
@@ -430,7 +436,7 @@ progress::-moz-progress-bar{background:var(--lime)}
 <label>공식 주제<select id="topic"></select></label><label>난이도<select id="level"><option value="">모든 난이도</option><option value="100">100 · 기초</option><option value="200">200 · 중급</option><option value="300">300 · 고급</option><option value="400">400 · 전문가</option><option value="0">난이도 미지정</option></select></label>
 <label id="mediaFilter">자료<select id="media"><option value="">모든 자료</option><option value="video">다시보기</option><option value="youtube">지정 YouTube 영상</option><option value="lab">핸즈온</option><option value="resources">추가 자료</option><option value="transcript">자막·대본</option></select></label>
 <label>학습 상태<select id="progress"><option value="">모든 상태</option><option value="book">북마크</option><option value="started">학습 중</option><option value="done">완료</option><option value="new">미학습</option></select></label>
-</div><div class="controls"><label class="small mute">세션 유형 <select id="type"></select></label><output id="resultCount" class="small mute" aria-live="polite"></output></div></div>
+</div><div class="actions" id="catalogFacet" hidden><span id="catalogFacetLabel" class="pill done" role="status"></span><button type="button" id="clearCatalogFacet" class="btn">발표자·태그 필터 해제</button></div><div class="controls"><label class="small mute">세션 유형 <select id="type"></select></label><output id="resultCount" class="small mute" aria-live="polite"></output></div></div>
 <section id="featureBoard" aria-labelledby="browseTitle" hidden>
  <form id="featureForm" class="panel feature-form">
   <label>추가하고 싶은 기능<textarea id="featureText" maxlength="240" required placeholder="어떤 기능이 있으면 좋을지 간단히 적어 주세요."></textarea></label>
@@ -664,14 +670,29 @@ function thumbnail(r){
  const pic=yid?'https://i.ytimg.com/vi/'+encodeURIComponent(yid)+'/mqdefault.jpg':r.thumb;
  return '<span class="thumb" aria-hidden="true"><span>'+escape(types[r.type]||r.type)+'</span>'+(pic?'<img src="'+escape(pic)+'" loading="lazy" alt="">':'')+'</span>';
 }
+let catalogFacet=null;
+const sessionSpeakers=record=>[...new Set((record.speakers||'').split(',').map(name=>name.trim()).filter(Boolean))];
+function sessionFacets(record){
+ const groups=[['speaker','발표자',sessionSpeakers(record)],['tag','태그',record.tags]];
+ const content=groups.filter(([, ,values])=>values.length).map(([type,label,values])=>
+  '<div class="session-facet-row"><span class="small mute">'+label+'</span>'+
+  values.map(value=>button('catalog-'+type,value,value)).join('')+'</div>').join('');
+ return content?'<div class="session-facets">'+content+'</div>':'';
+}
 function card(r,extraActions=''){
  const description=escape(r.description);
  const watched=view==='saved'&&learner?watchSummary(r.id):'';
- return '<article class="card">'+thumbnail(r)+'<div class="cardbody"><div class="pills">'+tags(r)+'</div><h3>'+escape(sessionTitle(r))+'</h3><p>'+description+'</p><div class="small mute">'+escape(r.topics.slice(0,2).join(', '))+'</div>'+(watched?'<div class="small watch-highlight">시청 위치 · '+escape(watched)+'</div>':'')+'<div class="actions">'+openButton(r)+bookButton(r)+playlistButton(r)+extraActions+'</div></div></article>';
+ const facets=sessionFacets(r);
+ return '<article class="card">'+thumbnail(r)+'<div class="cardbody"><div class="pills">'+tags(r)+'</div><h3>'+escape(sessionTitle(r))+'</h3><p>'+description+'</p><div class="small mute">'+escape(r.topics.slice(0,2).join(', '))+'</div>'+(watched?'<div class="small watch-highlight">시청 위치 · '+escape(watched)+'</div>':'')+(facets?'<details class="session-facet-choices"><summary>발표자·태그</summary>'+facets+'</details>':'')+'<div class="actions">'+openButton(r)+bookButton(r)+playlistButton(r)+extraActions+'</div></div></article>';
 }
 function match(r){
  const p=state.progress[r.id];
  if(view==='saved'&&!state.book[r.id]&&!p&&state.last!==r.id)return false;
+ if(view==='library'&&catalogFacet){
+  const speaker=catalogFacet.type==='speaker';
+  if(!speaker&&!hasVideo(r))return false;
+  if(!(speaker?sessionSpeakers(r):r.tags).some(value=>canonical(value)===catalogFacet.key))return false;
+ }
  const media=view==='labs'?'lab':$('media').value;
  const tag=$('topic').value, level=$('level').value, type=$('type').value, progress=$('progress').value;
  if(tag&&!r.topics.includes(tag) || level&&r.level!==Number(level) || media&&!mediaTests[media](r) || type&&type!==r.type)return false;
@@ -683,6 +704,8 @@ function match(r){
 function browse(){
  const playlist=renderPlaylistSidebar();
  const shared=renderPublicPlaylistView();
+ $('catalogFacet').hidden=view!=='library'||shared||!catalogFacet;
+ $('catalogFacetLabel').textContent=catalogFacet?(catalogFacet.type==='speaker'?'발표자 · ':'태그 · ')+catalogFacet.value:'';
  const board=view==='saved'&&Boolean(learner)&&featureBoardOpen;
  const ai=view==='saved'&&Boolean(learner)&&aiLibraryOpen;
  const libraryOrderNote=$('libraryOrderNote');
@@ -797,7 +820,7 @@ function renderDetail(r){
   const items=r.resources.filter(x=>x.type===kind);
   return items.length?'<h3>'+kind+'</h3><div class="resource-list">'+items.map(x=>ext(x.url,x.label)).join('')+'</div>':'';
  }).join('');
- $('detailBody').innerHTML='<h2 id="detailTitle" tabindex="-1">'+escape(sessionTitle(r))+'</h2><div class="pills">'+tags(r)+'</div><div class="actions">'+video+guide+'</div><h3>내 학습</h3><div class="actions">'+bookButton(r)+button('finish',r.id,state.progress[r.id]==='done'?'완료 취소':'학습 완료',state.progress[r.id]==='done')+playlistButton(r)+'</div>'+aiSessionButtons(r)+'<h3>세션 설명</h3><p>'+escape(r.description||'공식 세션 설명이 비어 있습니다.')+'</p>'+(r.speakers?'<p class="small mute">발표자 · '+escape(r.speakers)+'</p>':'')+(r.tags.length?'<p class="small mute">태그 · '+escape(r.tags.join(', '))+'</p>':'')+'<div class="actions">'+doc+'</div>'+sections+(r.lab?'<p class="small mute">실습 환경과 이용 조건은 공식 실습 페이지에서 확인하세요.</p>':'');
+ $('detailBody').innerHTML='<h2 id="detailTitle" tabindex="-1">'+escape(sessionTitle(r))+'</h2><div class="pills">'+tags(r)+'</div><div class="actions">'+video+guide+'</div><h3>내 학습</h3><div class="actions">'+bookButton(r)+button('finish',r.id,state.progress[r.id]==='done'?'완료 취소':'학습 완료',state.progress[r.id]==='done')+playlistButton(r)+'</div>'+aiSessionButtons(r)+'<h3>세션 설명</h3><p>'+escape(r.description||'공식 세션 설명이 비어 있습니다.')+'</p>'+sessionFacets(r)+'<div class="actions">'+doc+'</div>'+sections+(r.lab?'<p class="small mute">실습 환경과 이용 조건은 공식 실습 페이지에서 확인하세요.</p>':'');
 }
 function renderRecommendations(r){
  const rows=(data.recommendations?.[r.id]||[]).map(id=>byId.get(id)).filter(Boolean);
@@ -910,8 +933,9 @@ for(const [id,items,label] of [['topic',[...new Set(records.flatMap(r=>r.topics)
 }
 const filters=['query','topic','level','media','type','progress'];
 for(const id of filters)$(id).addEventListener(id==='query'?'input':'change',()=>{page=1;browse();});
-function clearFilters(){for(const id of filters)$(id).value='';}
+function clearFilters(){for(const id of filters)$(id).value='';catalogFacet=null;}
 $('reset').onclick=()=>{clearFilters();page=1;browse();};
+$('clearCatalogFacet').onclick=()=>{catalogFacet=null;page=1;browse();$('query').focus();};
 for(const [name,direction] of [['prev',-1],['next',1]])$(name).onclick=()=>{page+=direction;browse();$('browseTitle').scrollIntoView({block:'start'});};
 $('start').onclick=()=>{viewTo('journey');$('journey').scrollIntoView({block:'start'});};
 $('resume').onclick=()=>{if(byId.has(state.last))showDetail(byId.get(state.last),$('resume'));};
@@ -941,6 +965,14 @@ document.addEventListener('click',event=>{
   [...$('pathChoices').children].find(choice=>choice.dataset.path===selectedPath)?.focus({preventScroll:true});
  }
  if(d.filtertopic){clearFilters();$('topic').value=d.filtertopic;viewTo('library');}
+ if(d.catalogSpeaker||d.catalogTag){
+  clearFilters();
+  publicPlaylistsOpen=false;
+  const value=d.catalogSpeaker||d.catalogTag;
+  catalogFacet={type:d.catalogSpeaker?'speaker':'tag',value,key:canonical(value)};
+  viewTo('library');
+  $('clearCatalogFacet').focus();
+ }
  if(d.open && byId.has(d.open))showDetail(byId.get(d.open),b);
  if(d.recommend && byId.has(d.recommend))showDetail(byId.get(d.recommend));
  if(d.addPlaylist&&byId.has(d.addPlaylist))openPlaylistDialog(d.addPlaylist);
