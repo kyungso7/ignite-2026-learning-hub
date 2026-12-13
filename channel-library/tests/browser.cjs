@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
 (async()=>{
  fs.mkdirSync('test-results',{recursive:true});
  const browser=await chromium.launch({channel:'chrome',headless:true});const page=await browser.newPage({viewport:{width:1440,height:1050}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
- let fixture;if(!process.env.TEST_URL){const {createFixture,mountFixture}=require('./browser-fixture.cjs');fixture=await createFixture();await mountFixture(page,fixture);}
+ let fixture;if(!process.env.TEST_URL){const {createFixture,mountFixture,member}=require('./browser-fixture.cjs');fixture=await createFixture();await mountFixture(page,fixture,member);}
  await page.goto(process.env.TEST_URL||'http://channel-library.test/',{waitUntil:'domcontentloaded'});await page.locator('.channel-card').first().waitFor();
  assert.equal(await page.locator('.channel-card').count(),24);await page.screenshot({path:'test-results/desktop.png',fullPage:true});
  await page.locator('[data-topic="Copilot"]').click();await page.locator('#language').selectOption('ko');assert.ok(await page.locator('.channel-card').count()>0);

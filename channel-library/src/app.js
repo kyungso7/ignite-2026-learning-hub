@@ -1,8 +1,9 @@
-import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=languages-5';
-import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=languages-5';
-import {loadLiveCatalog} from './live-catalog.js?v=languages-5';
-import {createAdmin} from './admin.js?v=languages-5';
-import {createRequests} from './requests.js?v=languages-5';
+import {hasVerifiedEmail} from './auth.js?v=verified-favorites-6';
+import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=verified-favorites-6';
+import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=verified-favorites-6';
+import {loadLiveCatalog} from './live-catalog.js?v=verified-favorites-6';
+import {createAdmin} from './admin.js?v=verified-favorites-6';
+import {createRequests} from './requests.js?v=verified-favorites-6';
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');
@@ -12,30 +13,35 @@ let dirty=new Map(),writeQueue=Promise.resolve(),toastTimer;
 const guestKey='copilot-channel-library-guest-v1';
 const pageSize=24;
 const byKey=new Map();
-let emailForCode='';
+let emailForCode='',pendingFavorite=null;
 let catalogReady=false,catalogError='',catalogRevision=0;
 const admin=createAdmin({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog'),onCatalogChanged:()=>refreshCatalog(),onPermissionChanged:()=>{if(view!=='admin')render();}});
 const requests=createRequests({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog')});
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4200);}
-function readGuest(){try{const value=JSON.parse(localStorage.getItem(guestKey)||'{}');if(!value||typeof value!=='object'||Array.isArray(value))return {};return Object.fromEntries(Object.entries(value).filter(([k,v])=>/^(channel:@.{1,150}|video:[\w-]{11})$/.test(k)&&v&&typeof v==='object').map(([k,v])=>[k,{saved:!!v.saved,completed:!!v.completed,notes:typeof v.notes==='string'?v.notes.slice(0,5000):''}]));}catch{return {};}}
-function persistGuest(){try{localStorage.setItem(guestKey,JSON.stringify(personal));return true;}catch{toast('브라우저 저장 공간을 사용할 수 없습니다. 로그인해 동기화해 주세요.');return false;}}
+function readGuest({includeSaved=false}={}){try{const value=JSON.parse(localStorage.getItem(guestKey)||'{}');if(!value||typeof value!=='object'||Array.isArray(value))return {};return Object.fromEntries(Object.entries(value).filter(([k,v])=>/^(channel:@.{1,150}|video:[\w-]{11})$/.test(k)&&v&&typeof v==='object').map(([k,v])=>[k,{saved:includeSaved&&!!v.saved,completed:!!v.completed,notes:typeof v.notes==='string'?v.notes.slice(0,5000):''}]));}catch{return {};}}
+function persistGuest(){try{const legacy=readGuest({includeSaved:true});localStorage.setItem(guestKey,JSON.stringify(Object.fromEntries(Object.entries(personal).map(([key,value])=>[key,{...value,saved:legacy[key]?.saved||false}]))));return true;}catch{toast('브라우저 저장 공간을 사용할 수 없습니다. 로그인해 동기화해 주세요.');return false;}}
 function openDialog(id){if(!$(id).open)$(id).showModal();}
 function closeDialog(id){$(id).close();if(id==='detailDialog'){$('detailContent').replaceChildren();activeItem=null;}}
 for(const b of document.querySelectorAll('[data-close]'))b.addEventListener('click',()=>closeDialog(b.dataset.close));
 $('detailDialog').addEventListener('close',()=>{$('detailContent').replaceChildren();activeItem=null;});
+$('accountDialog').addEventListener('close',()=>{pendingFavorite=null;});
 function stateFor(item){return personal[item.key]||{saved:false,completed:false,notes:''};}
 function writeStatus(){if(!$('syncStatus'))return;$('syncStatus').textContent=cloudLoading?'학습 기록을 불러오는 중입니다.':dirty.size?`아직 동기화하지 못한 항목 ${dirty.size}개`:'학습 기록이 Supabase에 저장되어 있습니다.';$('retrySync').hidden=!dirty.size;}
 async function saveRemote(key,value,expectedUser,expectedGeneration){
  if(!cloud||!expectedUser||generation!==expectedGeneration||user?.id!==expectedUser)return;
  try{
-  const {error}=await cloud.from('ms_library_state').upsert({user_id:expectedUser,item_key:key,saved:!!value.saved,completed:!!value.completed,notes:value.notes||'',updated_at:new Date().toISOString()},{onConflict:'user_id,item_key'});
-  if(error)throw error;
+  const {error,status}=await cloud.from('ms_library_state').upsert({user_id:expectedUser,item_key:key,saved:!!value.saved,completed:!!value.completed,notes:value.notes||'',updated_at:new Date().toISOString()},{onConflict:'user_id,item_key'});
+  if(error){if(value.saved&&(status===401||status===403||error.code==='42501')){if(generation===expectedGeneration){dirty.delete(key);await loadUser(null);$('authMessage').textContent='즐겨찾기를 저장하려면 이메일 인증 후 다시 로그인해 주세요.';openDialog('accountDialog');}return;}throw error;}
   if(generation===expectedGeneration&&dirty.get(key)===value)dirty.delete(key);
  }catch{if(generation===expectedGeneration)toast('서버에 저장하지 못했습니다. 계정 메뉴에서 다시 시도해 주세요.');}
  if(generation===expectedGeneration)writeStatus();
 }
 function queueWrite(key,value){const uid=user?.id;const gen=generation;dirty.set(key,value);writeStatus();writeQueue=writeQueue.then(()=>saveRemote(key,value,uid,gen));}
 function changeState(item,patch){
+ if(Object.hasOwn(patch,'saved')&&!hasVerifiedEmail(user)){
+  pendingFavorite={key:item.key};if($('detailDialog').open)closeDialog('detailDialog');$('authMessage').textContent='즐겨찾기는 이메일 인증 후 로그인하면 이용할 수 있습니다. 로그인하면 선택한 항목이 저장됩니다.';openDialog('accountDialog');$('email').focus();return false;
+ }
+
  if(cloudLoading){toast('계정 기록을 불러온 뒤 다시 시도해 주세요.');return false;}
  personal[item.key]={...stateFor(item),...patch};
  if(user)queueWrite(item.key,personal[item.key]);else persistGuest();
@@ -127,7 +133,7 @@ document.addEventListener('keydown',e=>{if(!['admin','requests'].includes(view)&
 for(const id of ['accountButton','bottomAccount'])$(id).onclick=()=>openDialog('accountDialog');
 $('aboutButton').onclick=()=>openDialog('aboutDialog');
 async function loadUser(next){
- const currentGeneration=++generation;dirty.clear();user=next;personal={};closeDialog('detailDialog');
+ const currentGeneration=++generation;dirty.clear();user=hasVerifiedEmail(next)?next:null;personal={};closeDialog('detailDialog');
  admin.reset();admin.identify();requests.reset();
  $('signedOut').hidden=!!user;$('signedIn').hidden=!user;$('accountButton').textContent=user?'◉ 내 계정':'◉ 로그인';
  $('currentUser').textContent=user?.email||'';
@@ -137,10 +143,12 @@ async function loadUser(next){
   const rows=[];for(let offset=0;;offset+=1000){const {data,error}=await cloud.from('ms_library_state').select('item_key,saved,completed,notes').eq('user_id',user.id).order('item_key').range(offset,offset+999);if(error)throw error;rows.push(...data);if(data.length<1000)break;}
   if(generation!==currentGeneration)return;
   personal=Object.fromEntries(rows.map(r=>[r.item_key,{saved:r.saved,completed:r.completed,notes:r.notes}]));cloudLoading=false;writeStatus();render();
+  if(pendingFavorite&&hasVerifiedEmail(user)){const item=byKey.get(pendingFavorite.key);pendingFavorite=null;if(item&&changeState(item,{saved:true})){closeDialog('accountDialog');toast('내 라이브러리에 저장했습니다.');}}
+
  }catch{if(generation===currentGeneration){$('syncStatus').textContent='계정 기록을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.';toast('계정 기록을 불러오지 못했습니다. 저장은 잠시 중지됩니다.');}}
 }
 $('retrySync').onclick=async()=>{for(const [key,value]of dirty)queueWrite(key,value);await writeQueue;};
-$('importGuest').onclick=()=>{if(cloudLoading)return;const guest=readGuest();let count=0;for(const [key,value]of Object.entries(guest)){const old=personal[key]||{};const merged={saved:!!(old.saved||value.saved),completed:!!(old.completed||value.completed),notes:old.notes||value.notes||''};personal[key]=merged;queueWrite(key,merged);count++;}render();toast(`${count}개 항목을 계정으로 가져왔습니다.`);};
+$('importGuest').onclick=()=>{if(!hasVerifiedEmail(user)||cloudLoading)return;const guest=readGuest({includeSaved:true});let count=0;for(const [key,value]of Object.entries(guest)){const old=personal[key]||{};const merged={saved:!!(old.saved||value.saved),completed:!!(old.completed||value.completed),notes:old.notes||value.notes||''};personal[key]=merged;queueWrite(key,merged);count++;}render();toast(`${count}개 항목을 계정으로 가져왔습니다.`);};
 $('signOut').onclick=async()=>{await writeQueue;if(dirty.size){toast('동기화되지 않은 기록이 있습니다. 저장 다시 시도 후 로그아웃해 주세요.');return;}const {error}=await cloud.auth.signOut();if(error){toast('로그아웃하지 못했습니다. 다시 시도해 주세요.');return;}await loadUser(null);toast('로그아웃했습니다.');};
 async function busyForm(form,fn){const b=form.querySelector('button');b.disabled=true;try{await fn();}catch(e){$('authMessage').textContent=e.message||'요청을 처리하지 못했습니다.';}finally{b.disabled=false;}}
 $('emailForm').onsubmit=e=>{e.preventDefault();busyForm(e.currentTarget,async()=>{if(!cloud)throw new Error('계정 연결을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.');emailForCode=$('email').value.trim();const {error}=await cloud.auth.signInWithOtp({email:emailForCode});if(error)throw new Error(error.status===429?'인증 요청이 많습니다. 잠시 후 다시 시도해 주세요.':'인증 메일을 보내지 못했습니다. 이메일 주소와 연결 상태를 확인해 주세요.');$('otpForm').hidden=false;$('authMessage').textContent='인증 메일을 보냈습니다. 받은 코드를 입력하세요.';$('otp').focus();});};

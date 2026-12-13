@@ -1,6 +1,6 @@
-import {CHANNEL_LANGUAGES,languageName,languageOptions} from './languages.js?v=languages-5';
-import {createRequestReview} from './requests.js?v=languages-5';
-import {TOPICS,videoTitle} from './catalog.js?v=languages-5';
+import {CHANNEL_LANGUAGES,languageName,languageOptions} from './languages.js?v=verified-favorites-6';
+import {createRequestReview} from './requests.js?v=verified-favorites-6';
+import {TOPICS,videoTitle} from './catalog.js?v=verified-favorites-6';
 const $=id=>document.getElementById(id);
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value?new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeZone:'Asia/Seoul'}).format(new Date(value)):'—';
