@@ -111,6 +111,19 @@
 .ai-form label{display:grid;gap:4px}
 .ai-form :is(input,select,textarea){min-width:0;width:100%;padding:8px;border:1px solid var(--line);border-radius:7px;background:#0d1421;color:var(--ink)}
 .ai-form textarea{resize:vertical}
+.guide-grid .panel{margin:0;min-width:0}
+.guide-grid ol{display:grid;gap:12px;margin:6px 0 0;padding-left:1.65em}
+.guide-grid li::marker{color:var(--lime);font-weight:800}
+.guide-quick{margin:20px 0}
+.guide-example{display:grid;gap:10px;margin:0;background:#111827;padding:13px;border:1px solid var(--line);border-radius:10px}
+.guide-example figcaption{font-weight:750}
+.guide-demo-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px;border:1px solid var(--line);border-radius:7px}
+.guide-demo-row strong{flex:1}
+.guide-demo-row .pill{padding:4px 8px}
+.guide-number{display:inline-grid;place-items:center;width:1.55em;height:1.55em;border-radius:50%;background:var(--lime);color:#14200c;font-weight:850;flex:none}
+.guide-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0;margin:14px 0 18px;list-style:none}
+.guide-overview li{display:flex;align-items:flex-start;gap:8px}
+@media(max-width:620px){.guide-overview{grid-template-columns:1fr}}
 .ai-form .ai-source-check{display:flex;align-items:center;gap:8px}
 .ai-source-check input{width:auto;accent-color:var(--lime)}
 .ai-source{margin:0;padding:10px;border:1px solid var(--line);border-radius:8px;min-width:0}
@@ -199,7 +212,7 @@ progress::-moz-progress-bar{background:var(--lime)}
 </head>
 <body>
 <header class="mast"><div class="wrap"><div class="brand"><b>코파일럿 클럽</b> / Ignite 2026</div><nav aria-label="주 메뉴" id="nav">
-<button class="navbtn" data-view="library">비디오 라이브러리</button><button class="navbtn" data-view="journey">러닝 저니</button><button class="navbtn" data-view="labs">핸즈온</button><button class="navbtn" data-view="news">뉴스·공식 문서</button><button class="navbtn" data-view="saved">내 학습 <span id="saveCount"></span></button><button class="navbtn" data-view="club">코파일럿 클럽 소개</button>
+<button class="navbtn" data-view="library">비디오 라이브러리</button><button class="navbtn" data-view="journey">러닝 저니</button><button class="navbtn" data-view="labs">핸즈온</button><button class="navbtn" data-view="news">뉴스·공식 문서</button><button class="navbtn" data-view="saved">내 학습 <span id="saveCount"></span></button><button class="navbtn" data-view="guide">이용 안내</button><button class="navbtn" data-view="club">코파일럿 클럽 소개</button>
 </nav></div></header>
 <div class="wrap hero" id="hero"><div><div class="eyebrow">코파일럿 클럽 멤버 학습 공간</div><h1>Ignite 2026 러닝 허브</h1><p>세션 다시보기를 찾고 한국어 따라하기로 실습하세요.</p><div class="actions"><button class="btn accent" id="start">러닝 저니 시작</button><button class="btn" id="resume" hidden>이어서 학습</button></div><p class="facts" id="counts"></p></div></div>
 <main class="wrap">
@@ -290,6 +303,86 @@ progress::-moz-progress-bar{background:var(--lime)}
   </div>
  </section>
 </section>
+<section id="guide" aria-labelledby="guideTitle" hidden>
+ <div class="panel">
+  <h2 id="guideTitle" tabindex="-1">이용 안내</h2>
+  <p class="mute">Ignite 2026 세션은 로그인 없이 볼 수 있습니다. 학습 기록을 저장하거나 재생목록을 만들려면 이메일로 로그인하세요.</p>
+  <div class="actions"><button type="button" class="btn accent" data-view="library">세션 찾아보기</button><button type="button" class="btn" data-view="saved">내 학습 열기</button></div>
+ </div>
+ <section class="panel guide-quick" aria-labelledby="guideQuickTitle">
+  <h3 id="guideQuickTitle">화면으로 보는 첫 학습</h3>
+  <div class="guide-overview">
+   <figure class="guide-example">
+    <figcaption>화면 예시 · 비디오 라이브러리</figcaption>
+    <div class="guide-demo-row"><span class="guide-number">1</span><span class="pill">비디오 라이브러리</span><span class="pill">공개 재생 목록</span></div>
+    <div class="guide-demo-row"><span class="guide-number">2</span><span class="mute">검색</span><strong>예: Copilot 또는 BRK206</strong></div>
+    <div class="guide-demo-row"><span class="guide-number">3</span><strong>세션 상세</strong><span class="pill done">북마크</span><span class="pill">재생목록에 추가</span></div>
+   </figure>
+   <figure class="guide-example">
+    <figcaption>화면 예시 · 내 학습</figcaption>
+    <div class="guide-demo-row"><span class="guide-number">4</span><strong>학습 기록</strong><span class="pill">내 재생목록</span></div>
+    <div class="guide-demo-row"><strong>세션 카드</strong><span class="pill done">학습 완료</span></div>
+    <div class="guide-demo-row"><span class="small mute">시청 위치 · 12:35</span></div>
+   </figure>
+  </div>
+  <ol class="guide-overview">
+   <li><span class="guide-number" aria-hidden="true">1</span><div><strong>탐색</strong> · 전체 세션이나 멤버가 공개한 재생목록을 엽니다.</div></li>
+   <li><span class="guide-number" aria-hidden="true">2</span><div><strong>검색</strong> · 제목, 코드, 발표자, 태그를 입력합니다.</div></li>
+   <li><span class="guide-number" aria-hidden="true">3</span><div><strong>저장</strong> · 이메일 로그인 후 북마크하거나 재생목록에 담습니다.</div></li>
+   <li><span class="guide-number" aria-hidden="true">4</span><div><strong>학습 기록</strong> · 내 학습에서 저장한 세션, 진도, 이어 볼 위치를 확인합니다.</div></li>
+  </ol>
+ </section>
+ <div class="grid guide-grid">
+  <article class="panel">
+   <h3>세션 찾기와 추천순</h3>
+   <ol>
+    <li><div><strong>비디오 라이브러리</strong>를 열고 세션명이나 세션 코드를 검색합니다.</div></li>
+    <li><div>공식 주제, 난이도, 자료 종류를 선택하면 검색 범위를 좁힐 수 있습니다.</div></li>
+    <li><div>로그인하면 <span class="pill done">추천순</span>으로 정렬됩니다. 관심 주제, 시청 기록, 북마크, 재생목록과 최근 30일 조회수를 반영합니다.</div></li>
+   </ol>
+  </article>
+  <article class="panel">
+   <h3>영상 보기와 이어서 보기</h3>
+   <ol>
+    <li><div>원하는 세션에서 <strong>세션 상세</strong>를 누릅니다.</div></li>
+    <li><div><strong>YouTube에서 보기</strong> 또는 <strong>공식 다시보기</strong>를 선택합니다. 주요 타임라인이 있으면 시간을 눌러 해당 구간으로 이동합니다.</div></li>
+    <li><div>로그인하면 지원되는 플레이어의 시청 위치를 저장합니다. 다시 열면 저장한 위치에서 이어볼 수 있습니다.</div></li>
+   </ol>
+  </article>
+  <article class="panel">
+   <h3>이메일 로그인과 학습 기록</h3>
+   <ol>
+    <li><div><strong>내 학습</strong>에서 이메일을 입력하고 <strong>인증 코드 받기</strong>를 누릅니다.</div></li>
+    <li><div>메일로 받은 8자리 코드를 입력하고 <strong>이메일 인증</strong>을 누릅니다.</div></li>
+    <li><div>세션의 <strong>북마크</strong>와 <strong>학습 완료</strong>를 눌러 기록합니다. <strong>내 학습</strong>의 학습 기록에서 다시 확인할 수 있습니다.</div></li>
+   </ol>
+  </article>
+  <article class="panel">
+   <h3>러닝 저니와 핸즈온</h3>
+   <ol>
+    <li><div><strong>러닝 저니</strong>에서 수준별, 주제별, 주제별 Top 20 중 하나를 고릅니다.</div></li>
+    <li><div>세션을 마치고 <strong>학습 완료</strong>를 누르면 경로별 진도율에 반영됩니다.</div></li>
+    <li><div><strong>핸즈온</strong>에서 실습 세션을 찾아 <strong>따라하기</strong>를 열면 한국어로 실습할 수 있습니다.</div></li>
+   </ol>
+  </article>
+  <article class="panel">
+   <h3>재생목록 만들기와 공개하기</h3>
+   <ol>
+    <li><div>영상의 <strong>재생목록에 추가</strong>를 누르고 기존 목록을 고르거나 새 목록을 만듭니다.</div></li>
+    <li><div><strong>내 학습 → 내 재생목록</strong>에서 목록을 열고 표시 이름과 함께 <strong>공개하기</strong>를 누릅니다. 공개 후에는 비공개로 전환할 수 있습니다.</div></li>
+    <li><div>누구나 <strong>비디오 라이브러리 → 공개 재생 목록</strong>에서 만든 사람의 표시 이름과 담긴 영상을 볼 수 있습니다.</div></li>
+   </ol>
+  </article>
+  <article class="panel">
+   <h3>공식 자료와 기능 요청</h3>
+   <ol>
+    <li><div><strong>뉴스·공식 문서</strong>에서 Microsoft Ignite 관련 발표와 공식 자료를 찾습니다.</div></li>
+    <li><div>세션 상세에서 제공되는 발표 자료, 공식 자막·대본, 추가 링크를 확인합니다.</div></li>
+    <li><div>로그인 후 <strong>내 학습 → 기능 추가 요청</strong>에서 아이디어를 등록하거나 투표하고 진행 상태를 확인합니다.</div></li>
+   </ol>
+  </article>
+ </div>
+</section>
 <section id="browse">
 <aside id="playlistSidebar" class="panel playlist-sidebar" aria-labelledby="playlistSidebarTitle" hidden>
  <h3 id="playlistSidebarTitle">내 재생목록</h3>
@@ -309,6 +402,7 @@ progress::-moz-progress-bar{background:var(--lime)}
  <button type="button" class="btn" id="publicPlaylistsTab" aria-pressed="false">공개 재생 목록</button>
 </nav>
 <div class="section-head"><div><h2 id="browseTitle">비디오 라이브러리</h2><div class="mute small" id="browseHint"></div></div><button class="btn" id="reset">필터 초기화</button></div>
+<p id="libraryOrderNote" class="small mute" aria-live="polite" hidden></p>
 <section id="publicPlaylistPanel" aria-labelledby="browseTitle" hidden>
  <div class="actions"><button type="button" class="btn" id="publicPlaylistBack" hidden>공개 재생 목록으로 돌아가기</button></div>
  <p id="publicPlaylistStatus" class="mute small" role="status"></p>
@@ -591,13 +685,19 @@ function browse(){
  const shared=renderPublicPlaylistView();
  const board=view==='saved'&&Boolean(learner)&&featureBoardOpen;
  const ai=view==='saved'&&Boolean(learner)&&aiLibraryOpen;
+ const libraryOrderNote=$('libraryOrderNote');
+ libraryOrderNote.hidden=!cloudEnabled||view!=='library'||shared;
+ libraryOrderNote.innerHTML=learner
+  ?'<span class="pill done">추천순</span> 관심 주제, 시청 기록, 북마크, 재생목록, 최근 30일 조회수를 반영합니다.'
+  :'로그인하면 관심사가 반영된 추천순으로 정렬됩니다.';
  $('featureBoard').hidden=!board;
  $('aiLibrary').hidden=!ai;
  $('results').hidden=board||ai||shared;
  if(shared){$('pager').hidden=true;return;}
  if(ai){$('pager').hidden=true;return;}
  if(board){$('pager').hidden=true;renderFeatureBoard();return;}
- const results=playlist?playlistVideos(playlist.id):records.filter(match);
+ const matching=playlist?playlistVideos(playlist.id):records.filter(match);
+ const results=view==='library'&&learner?libraryRecommendationOrder(matching):matching;
  const total=Math.max(1,Math.ceil(results.length/perPage)); page=Math.min(page,total);
  $('resultCount').textContent=num(results.length)+'개';
  const empty=playlist?playlistEmptyMessage(playlist.id):view==='saved'?'조건에 맞는 학습 기록이 없습니다.':'조건에 맞는 세션이 없습니다.';
@@ -611,19 +711,20 @@ function viewTo(next,keepPage=false){
  stopWatching();
  view=next;if(!keepPage)page=1;
  active='';playback='';$('player').replaceChildren();$('detail').hidden=true;
- $('hero').hidden=['club','account','admin','profile','walkthrough'].includes(view);
+ $('hero').hidden=['club','guide','account','admin','profile','walkthrough'].includes(view);
  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===view?'page':'false'));
  $('journey').hidden=view!=='journey';$('news').hidden=view!=='news';$('club').hidden=view!=='club';
  $('account').hidden=view!=='account';$('admin').hidden=view!=='admin';$('profile').hidden=view!=='profile';
  $('walkthrough').hidden=view!=='walkthrough';
- $('browse').hidden=['journey','news','club','account','admin','profile','walkthrough'].includes(view);
+ $('guide').hidden=view!=='guide';
+ $('browse').hidden=['journey','news','club','guide','account','admin','profile','walkthrough'].includes(view);
  $('mediaFilter').hidden=view==='labs';
  $('browseTools').classList.toggle('resource-tools',view==='labs');
  if(view==='journey')renderPath();
  else if(view==='news')renderSources();
- else if(view==='club'){
+ else if(view==='club'||view==='guide'){
   window.scrollTo(0,0);
-  $('clubTitle').focus({preventScroll:true});
+  $(view+'Title').focus({preventScroll:true});
  }
  else if(view==='walkthrough'){
   renderWalkthrough();
@@ -917,6 +1018,7 @@ function clearCloudSession(){
  syncQueue=[];
  syncing=false;
  learner=null;
+ clearLibraryRecommendations();
  clearAiSession();
  clearPlaylists();
  clearFeatureBoard();
@@ -967,6 +1069,7 @@ async function loadCloudLearner(user){
  learner=user;
  restoreWatchState(positions);
  state=restored;
+ void refreshLibraryRecommendations();
  isAdmin=admin.data===true&&!admin.error;
  adminMenu.hidden=!isAdmin;
  logoutButton.hidden=false;
@@ -2058,6 +2161,7 @@ async function savePlaylist(create){
   if(pending)await pending;
   if(learner!==account)return;
   if(create&&!playlists.some(item=>item.id===id))playlists=[...playlists,{id,name}];
+  if(session&&added)void refreshLibraryRecommendations();
   $('playlistDialog').close();
   playlistNotice(session?(added?'재생목록에 추가했습니다.':'이미 이 재생목록에 있는 영상입니다.'):'재생목록을 만들었습니다.');
   if(!session)showPlaylist(id);
@@ -2336,6 +2440,7 @@ let analyticsPagesPage=0;
 const analyticsPageSize=20;
 
 function analyticsRoute(){
+ if(view==='guide')return '';
  if(active){const code=byId.get(active)?.code;return code?'session:'+code:'session';}
  if(view==='walkthrough')return 'walkthrough:'+activeWalkthrough;
  if(view==='admin')return {learning:'admin',features:'admin-features',analytics:'analytics'}[adminSection];
@@ -2549,6 +2654,67 @@ if(cloudEnabled){
  setInterval(sendAnalyticsVisit,45000);
  setInterval(()=>{if(!document.hidden)void refreshAnalytics();},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)trackAnalyticsRoute();});
+}
+
+let recommendationViews={};
+let recommendationPlaylists={};
+let recommendationRequest=0;
+
+function clearLibraryRecommendations(){
+ ++recommendationRequest;
+ recommendationViews={};
+ recommendationPlaylists={};
+}
+
+async function refreshLibraryRecommendations(){
+ if(!learner)return;
+ const request=++recommendationRequest;
+ const accountId=learner.id;
+ try{
+  const {data,error}=await cloud.rpc('ignite_library_recommendation_signals');
+  if(error||!data||request!==recommendationRequest||learner?.id!==accountId)return;
+  recommendationViews=data.views;
+  recommendationPlaylists=data.playlists;
+  if(view==='library'&&!active&&!publicPlaylistsOpen)browse();
+ }catch{
+  // The library can still use the learner's loaded history.
+ }
+}
+
+function rankLibrarySessions(candidates,all,learning,positions,views,playlists){
+ const interests=new Map();
+ const signals=new Map();
+ const features=record=>new Set([
+  ...record.tags.map(tag=>'tag:'+tag),
+  ...record.topics.map(topic=>'topic:'+topic)
+ ]);
+ for(const record of all){
+  const id=record.id;
+  const activity=positions.get(id);
+  const watched=Math.max(0,...Object.values(activity||{}).map(item=>Number(item.seconds)||0));
+  const status=learning.progress[id];
+  const playlistCount=Math.min(3,Number(playlists[id])||0);
+  const strength=(learning.book[id]?4:0)+playlistCount*3+
+   (status==='done'?2:watched>=30?2:status==='started'?.5:0);
+  if(!strength)continue;
+  signals.set(id,{watched,playlistCount});
+  for(const key of features(record))interests.set(key,(interests.get(key)||0)+strength);
+ }
+
+ return candidates.map((record,index)=>{
+  const keys=features(record);
+  const affinity=[...keys].map(key=>Math.log1p(interests.get(key)||0)*(key.startsWith('tag:')?1:.55));
+  const relevance=affinity.sort((a,b)=>b-a).slice(0,3).reduce((total,score)=>total+score,0);
+  const popularity=Math.min(4,Math.log1p(Number(views[record.code])||0))*.75;
+  const signal=signals.get(record.id);
+  const intent=(learning.book[record.id]?1.5:0)+(signal?.playlistCount?1.5:0)+(signal?.watched>=30?1:0);
+  const completed=learning.progress[record.id]==='done';
+  return {record,index,score:relevance*2+popularity+intent-(completed?4:0)};
+ }).sort((a,b)=>b.score-a.score||a.index-b.index).map(item=>item.record);
+}
+
+function libraryRecommendationOrder(candidates){
+ return rankLibrarySessions(candidates,records,state,watchPositions,recommendationViews,recommendationPlaylists);
 }
 
 const aiTranscriptLimit=80000;
