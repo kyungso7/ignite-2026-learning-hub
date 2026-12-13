@@ -368,7 +368,7 @@ progress::-moz-progress-bar{background:var(--lime)}
   <article class="panel">
    <h3>재생목록 만들기와 공개하기</h3>
    <ol>
-    <li><div>영상의 <strong>재생목록에 추가</strong>를 누르고 기존 목록을 고르거나 새 목록을 만듭니다.</div></li>
+    <li><div>영상의 <strong>재생목록에 추가</strong>를 눌러 목록에 담습니다. 뺄 때는 <strong>내 학습 → 내 재생목록</strong>에서 영상의 <strong>목록에서 삭제</strong>를 누릅니다.</div></li>
     <li><div><strong>내 학습 → 내 재생목록</strong>에서 목록을 열고 표시 이름과 함께 <strong>공개하기</strong>를 누릅니다. 공개 후에는 비공개로 전환할 수 있습니다.</div></li>
     <li><div>누구나 <strong>비디오 라이브러리 → 공개 재생 목록</strong>에서 만든 사람의 표시 이름과 담긴 영상을 볼 수 있습니다.</div></li>
    </ol>
@@ -664,10 +664,10 @@ function thumbnail(r){
  const pic=yid?'https://i.ytimg.com/vi/'+encodeURIComponent(yid)+'/mqdefault.jpg':r.thumb;
  return '<span class="thumb" aria-hidden="true"><span>'+escape(types[r.type]||r.type)+'</span>'+(pic?'<img src="'+escape(pic)+'" loading="lazy" alt="">':'')+'</span>';
 }
-function card(r){
+function card(r,extraActions=''){
  const description=escape(r.description);
  const watched=view==='saved'&&learner?watchSummary(r.id):'';
- return '<article class="card">'+thumbnail(r)+'<div class="cardbody"><div class="pills">'+tags(r)+'</div><h3>'+escape(sessionTitle(r))+'</h3><p>'+description+'</p><div class="small mute">'+escape(r.topics.slice(0,2).join(', '))+'</div>'+(watched?'<div class="small watch-highlight">시청 위치 · '+escape(watched)+'</div>':'')+'<div class="actions">'+openButton(r)+bookButton(r)+playlistButton(r)+'</div></div></article>';
+ return '<article class="card">'+thumbnail(r)+'<div class="cardbody"><div class="pills">'+tags(r)+'</div><h3>'+escape(sessionTitle(r))+'</h3><p>'+description+'</p><div class="small mute">'+escape(r.topics.slice(0,2).join(', '))+'</div>'+(watched?'<div class="small watch-highlight">시청 위치 · '+escape(watched)+'</div>':'')+'<div class="actions">'+openButton(r)+bookButton(r)+playlistButton(r)+extraActions+'</div></div></article>';
 }
 function match(r){
  const p=state.progress[r.id];
@@ -701,7 +701,7 @@ function browse(){
  const total=Math.max(1,Math.ceil(results.length/perPage)); page=Math.min(page,total);
  $('resultCount').textContent=num(results.length)+'개';
  const empty=playlist?playlistEmptyMessage(playlist.id):view==='saved'?'조건에 맞는 학습 기록이 없습니다.':'조건에 맞는 세션이 없습니다.';
- $('results').innerHTML=results.length?results.slice((page-1)*perPage,page*perPage).map(card).join(''):'<p class="empty">'+escape(empty)+'</p>';
+ $('results').innerHTML=results.length?results.slice((page-1)*perPage,page*perPage).map(record=>card(record,playlist?playlistRemoveButton(record):'')).join(''):'<p class="empty">'+escape(empty)+'</p>';
  $('pager').hidden=total<=1;$('prev').disabled=page<=1;$('next').disabled=page>=total;$('pageText').textContent=page+' / '+total;
 }
 function viewTo(next,keepPage=false){
@@ -1847,6 +1847,7 @@ let playlistItemLoads=new Map();
 let playlistItemErrors=new Set();
 let playlistDraft=null;
 let playlistSave=null;
+let playlistItemRemoval=null;
 let playlistNoticeTimer;
 let publishingPlaylist=null;
 let publicPlaylistsOpen=false;
@@ -1860,6 +1861,7 @@ let publicPlaylistRevision=0;
 function clearPlaylists(){
  playlists=[];playlistsLoaded=false;playlistsError=false;playlistLoad=null;selectedPlaylist='';
  playlistItems=new Map();playlistItemLoads=new Map();playlistItemErrors=new Set();playlistSave=null;
+ playlistItemRemoval=null;
  publishingPlaylist=null;
  $('playlistVisibilityForm').reset();
  $('playlistVisibilityForm').removeAttribute('data-id');
@@ -2050,7 +2052,7 @@ function renderPublicPlaylistView(){
   row?(videos.length?num(videos.length)+'개 영상':'이 재생목록에는 아직 영상이 없습니다.'):
   publicPlaylistId?'비공개로 전환됐거나 사용할 수 없는 재생목록입니다.':
   publicPlaylistRows.length?'':'아직 공개된 재생목록이 없습니다.';
- $('publicPlaylistGrid').innerHTML=row?videos.map(card).join(''):
+ $('publicPlaylistGrid').innerHTML=row?videos.map(record=>card(record)).join(''):
   publicPlaylistRows.slice(0,publicPlaylistPageSize).map(list=>
    '<article class="card"><div class="cardbody"><h3>'+escape(list.name)+'</h3><p>만든 사람 · '+escape(list.author)+
    '</p><p>'+num(list.video_count)+'개 영상</p><div class="actions"><button type="button" class="btn" data-public-list="'+escape(list.id)+
@@ -2179,6 +2181,54 @@ async function savePlaylist(create){
   }
  }
 }
+
+function playlistRemoveButton(record){
+ return '<button type="button" class="btn" data-playlist-remove="'+escape(record.id)+
+  '" aria-label="'+escape('목록에서 삭제 · '+sessionTitle(record))+'"'+(playlistItemRemoval?' disabled':'')+
+  '>목록에서 삭제</button>';
+}
+
+async function removePlaylistVideo(button){
+ const account=learner;
+ const playlistId=selectedPlaylist;
+ const sessionId=button.dataset.playlistRemove;
+ if(!account||!playlists.some(list=>list.id===playlistId)||!playlistItems.get(playlistId)?.includes(sessionId)||playlistItemRemoval)return;
+ const visible=()=>view==='saved'&&!active&&selectedPlaylist===playlistId&&!featureBoardOpen&&!aiLibraryOpen;
+ const controls=[...$('results').querySelectorAll('[data-playlist-remove]')];
+ const focusIndex=document.activeElement===button?controls.indexOf(button):-1;
+ const operation={};
+ playlistItemRemoval=operation;
+ for(const control of controls)control.disabled=true;
+ try{
+  const {error}=await cloud.rpc('ignite_remove_playlist_item',{
+   p_expected_user_id:account.id,p_playlist_id:playlistId,p_session_id:sessionId
+  });
+  if(error)throw error;
+  await playlistItemLoads.get(playlistId);
+  if(learner!==account)return;
+  playlistItems.set(playlistId,(playlistItems.get(playlistId)||[]).filter(id=>id!==sessionId));
+  playlistNotice('재생목록에서 영상을 삭제했습니다.');
+  void refreshLibraryRecommendations();
+ }catch{
+  if(learner===account)playlistNotice('영상을 삭제하지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.');
+ }finally{
+  if(playlistItemRemoval===operation){
+   playlistItemRemoval=null;
+   if(view==='saved'&&!active){
+    browse();
+    if(visible()&&focusIndex>=0){
+     const remaining=$('results').querySelectorAll('[data-playlist-remove]');
+     (remaining[Math.min(focusIndex,remaining.length-1)]||$('playlistPublish')).focus({preventScroll:true});
+    }
+   }
+  }
+ }
+}
+
+$('results').addEventListener('click',event=>{
+ const button=event.target.closest('[data-playlist-remove]');
+ if(button)void removePlaylistVideo(button);
+});
 
 $('playlistClose').onclick=()=>$('playlistDialog').close();
 $('playlistDialog').addEventListener('cancel',event=>{if(playlistSave)event.preventDefault();});
