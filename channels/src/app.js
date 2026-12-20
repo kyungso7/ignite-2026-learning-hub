@@ -2,10 +2,11 @@ import {hasVerifiedEmail} from './auth.js?v=guide-10';
 import {interestProfile} from './recommendations.js?v=guide-10';
 import {languageName,languageOptions,normalizeLanguage} from './languages.js?v=guide-10';
 import {TOPICS,searchItems,sortItems,videoTitle} from './catalog.js?v=guide-10';
-import {loadLiveCatalog} from './live-catalog.js?v=guide-10';
+import {loadLiveCatalog} from './live-catalog.js?v=channel-address-11';
 import {createAdmin} from './admin.js?v=guide-10';
 import {createRequests} from './requests.js?v=guide-10';
 const $=id=>document.getElementById(id);
+const catalogBase=new URL(document.documentElement.dataset.catalogBase||'./',location.href);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const number=x=>Number(x).toLocaleString('ko-KR');
 let catalog={channels:[],videos:[],meta:{}};
@@ -22,7 +23,7 @@ function renderHelp(){
  if(helpPage){helpPage.render();return;}
  if(helpLoad)return;
  if(!document.getElementById('helpStyles')){const style=document.createElement('link');style.id='helpStyles';style.rel='stylesheet';style.href='./src/help.css?v=guide-10';document.head.append(style);}
- helpLoad=import('./help.js?v=guide-10').then(({createHelp})=>{helpPage=createHelp({panel:$('helpPanel'),openAccount:()=>openDialog('accountDialog')});helpPage.render();}).catch(()=>{helpLoad=null;$('helpPanel').innerHTML='<div class="empty"><h1 id="helpTitle">이용 안내를 불러오지 못했습니다.</h1><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p><button class="btn" id="retryHelp">다시 불러오기</button></div>';$('retryHelp').onclick=renderHelp;});
+ helpLoad=import('./help.js?v=channel-address-11').then(({createHelp})=>{helpPage=createHelp({panel:$('helpPanel'),openAccount:()=>openDialog('accountDialog')});helpPage.render();}).catch(()=>{helpLoad=null;$('helpPanel').innerHTML='<div class="empty"><h1 id="helpTitle">이용 안내를 불러오지 못했습니다.</h1><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p><button class="btn" id="retryHelp">다시 불러오기</button></div>';$('retryHelp').onclick=renderHelp;});
 }
 const admin=createAdmin({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog'),onCatalogChanged:()=>refreshCatalog(),onPermissionChanged:()=>{if(view!=='admin')render();}});
 const requests=createRequests({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog')});
@@ -195,12 +196,12 @@ function acceptCatalog(next){
 function catalogFailure(error){catalogReady=false;catalogError=error.message||'카탈로그 연결 실패';catalog={channels:[],videos:[],meta:catalog.meta};byKey.clear();closeDialog('detailDialog');render();}
 async function refreshCatalog(snapshot){
  const revision=++catalogRevision;
- try{const next=await loadLiveCatalog(publicCloud||cloud,catalog.meta,{initial:true,snapshot});if(revision!==catalogRevision)return;acceptCatalog(next);}
+ try{const next=await loadLiveCatalog(publicCloud||cloud,catalog.meta,{initial:true,snapshot,baseURL:catalogBase});if(revision!==catalogRevision)return;acceptCatalog(next);}
  catch(e){if(revision===catalogRevision)catalogFailure(e);throw e;}
 }
 function ensureFullCatalog(){
  if(!catalog.partial||fullCatalogLoad)return;const revision=catalogRevision;
- fullCatalogLoad=loadLiveCatalog(publicCloud||cloud,catalog.meta).then(next=>{if(revision===catalogRevision)acceptCatalog(next);}).catch(error=>{if(revision===catalogRevision)catalogFailure(error);}).finally(()=>{fullCatalogLoad=null;if(revision!==catalogRevision&&catalogReady&&catalog.partial&&(mode!=='channels'||view==='saved'||Object.entries(personal).some(([key,s])=>key.startsWith('video:')&&s.saved)))ensureFullCatalog();});
+ fullCatalogLoad=loadLiveCatalog(publicCloud||cloud,catalog.meta,{baseURL:catalogBase}).then(next=>{if(revision===catalogRevision)acceptCatalog(next);}).catch(error=>{if(revision===catalogRevision)catalogFailure(error);}).finally(()=>{fullCatalogLoad=null;if(revision!==catalogRevision&&catalogReady&&catalog.partial&&(mode!=='channels'||view==='saved'||Object.entries(personal).some(([key,s])=>key.startsWith('video:')&&s.saved)))ensureFullCatalog();});
 }
 function finishAuthentication(){
  authReady=true;$('accountButton').disabled=false;$('accountButton').textContent=user?'◉ 내 계정':'◉ 로그인';
@@ -210,7 +211,7 @@ function finishAuthentication(){
 async function init(){
  $('accountButton').disabled=true;$('accountButton').textContent='◉ 계정 확인 중';parseRoute();
  const configPromise=fetch('./config.json').then(r=>{if(!r.ok)throw Error('연결 설정을 확인해 주세요.');return r.json();});
- const snapshotPromise=fetch('./catalog-cache.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('목록 캐시를 불러오지 못했습니다.');return r.json();}).catch(bootstrapError=>({bootstrapError}));
+ const snapshotPromise=fetch(new URL('catalog-cache.json',catalogBase),{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('목록 캐시를 불러오지 못했습니다.');return r.json();}).catch(bootstrapError=>({bootstrapError}));
  initCloud(configPromise).catch(()=>{$('authMessage').textContent='계정 연결을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.';}).finally(finishAuthentication);
  try{const config=await configPromise;if(!config.url||!config.key)throw Error('연결 설정을 확인해 주세요.');publicCloud={rpc:async(name,args={})=>{try{const response=await fetch(config.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},body:JSON.stringify(args)});const data=await response.json();return response.ok?{data}:{error:new Error(data.message||'공개 목록에 연결할 수 없습니다.')};}catch(error){return {error};}}};await refreshCatalog(await snapshotPromise);}
  catch(error){catalogFailure(error);}

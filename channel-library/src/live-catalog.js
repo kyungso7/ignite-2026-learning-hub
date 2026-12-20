@@ -10,7 +10,7 @@ function hydrate(channels,videos,manifest,meta,partial=false){
 }
 export async function loadLiveCatalog(client,meta={},options={}){
  const fetcher=options.fetcher||globalThis.fetch;
- const get=async path=>{const r=await fetcher(path,{cache:path.includes('catalog-cache.json')?'no-cache':'force-cache'});if(!r.ok)throw new Error('목록 캐시를 불러오지 못했습니다.');return r.json();};
+ const get=async path=>{const r=await fetcher(options.baseURL?new URL(path,options.baseURL):path,{cache:path.includes('catalog-cache.json')?'no-cache':'force-cache'});if(!r.ok)throw new Error('목록 캐시를 불러오지 못했습니다.');return r.json();};
  const snapshot=options.snapshot||await get('./catalog-cache.json');if(snapshot.bootstrapError)throw snapshot.bootstrapError;
  if(![1,2].includes(snapshot.schema)||!Number.isFinite(Date.parse(snapshot.snapshot_at))||!Array.isArray(snapshot.channels)||!Array.isArray(snapshot.video_files)||snapshot.video_files.length>2000||snapshot.video_files.some(p=>!/^cache\/cards-[a-f0-9]{12}-\d{3,4}\.json$/.test(p)))throw new Error('목록 캐시가 올바르지 않습니다.');
  const rpc=async(name,args)=>{const {data,error}=await client.rpc(name,args);if(error)throw error;return data;};

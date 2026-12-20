@@ -1,0 +1,52 @@
+name: Publish Channel Finder
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '25 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: channel-finder-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: kyungso7/ignite-2026-learning-hub
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /channel-library/index.html
+            /channels/.nojekyll
+            /channels/config.json
+            /channels/favicon.svg
+            /channels/src/
+            /channels/assets/
+            /channels/vendor/
+      - name: Stage public site
+        shell: bash
+        run: |
+          mkdir site
+          cp -r channels/.nojekyll channels/config.json channels/favicon.svg channels/src channels/assets channels/vendor site/
+          sed 's|<html lang="ko">|<html lang="ko" data-catalog-base="/ignite-2026-learning-hub/channels/">|' channel-library/index.html > site/index.html
+          grep -q 'data-catalog-base=' site/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+        id: deployment

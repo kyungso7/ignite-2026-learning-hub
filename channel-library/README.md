@@ -2,8 +2,9 @@
 
 Microsoft 365, Copilot, Power Platform 관련 유튜브 채널과 영상을 탐색하는 라이브러리입니다.
 
-- 서비스: https://kyungso7.github.io/ignite-2026-learning-hub/channels/
-- 배포 폴더: 저장소의 `channels/`
+- 서비스: https://kyungso7.github.io/copilot-channel-finder/
+- 공개 화면: `kyungso7/copilot-channel-finder`의 GitHub Pages
+- 배포 원본과 자동 수집 데이터: `kyungso7/ignite-2026-learning-hub`의 `channel-library/` 및 `channels/`
 - 소스: 저장소의 `channel-library/`
 - Supabase 프로젝트: `qghntdtpalrbcvdixcvk` (기존 Ignite 프로젝트)
 
@@ -49,7 +50,7 @@ npm run test:browser
 
 ## 관리자 화면
 
-관리자 주소: https://kyungso7.github.io/ignite-2026-learning-hub/channels/#admin
+관리자 주소: https://kyungso7.github.io/copilot-channel-finder/#admin
 
 `kyoungsoo@futureworkers.club`을 인증한 기본 관리자로 지정했습니다. 해당 이메일로 로그인하면 상단 **관리자** 메뉴가 표시됩니다.
 
@@ -179,3 +180,5 @@ YouTube API 설정: [발급·GitHub 비밀값 등록 안내](YouTube-API-설정.
 - 안내 코드·CSS는 #help 진입 때만 로드하고, 두 JPEG 그림(합계 약155KB)은 지연 로딩합니다. 안내는 카탈로그나 인증 서버가 연결되지 않아도 읽을 수 있습니다. 사진은 크게 보기 링크로 확대할 수 있습니다.
 - 사용자 요구에 따라 기능을 추가·변경할 때 AGENTS.md의 지침을 적용하여 src/help.js, HELP_UPDATED, 관련 FAQ·메뉴·그림과 테스트를 같은 작업에서 갱신합니다. tests/help.test.cjs는 새 메뉴에 안내가 누락되면 실패합니다. 새 기능 추가 시에도 안내 갱신을 완료 조건으로 유지합니다.
 - 검증: npm run build; node --test tests/help.test.cjs; node tests/help-browser.cjs. UI 예시 재생성: node scripts/capture-help-screens.cjs (TEST_URL로 개발 서버 지정 가능). API 업로드 방식에서는 scripts/prepare-upload.cjs --help-assets 출력으로 base64 Git blob을 만든 뒤 원본/배포 경로에 같은 SHA를 사용합니다.
+
+새 주소의 Pages 배포는 `pages/copilot-channel-finder.yml`을 사용합니다. 새 저장소의 **Publish Channel Finder** 워크플로가 원본 저장소의 `channel-library/index.html`과 `channels/`의 화면 자산을 게시합니다. 화면 파일을 바꾸면 필요에 따라 이 작업을 수동 실행할 수 있으며 매일 한국시간 04:25에도 실행됩니다. 카탈로그는 원본의 공개 캐시를 직접 읽어 기존 03:00 수집 완료 후 반영됩니다. 기존 주소의 이동 파일은 `pages/legacy-index.html`입니다.
