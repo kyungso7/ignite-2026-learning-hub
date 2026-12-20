@@ -1,4 +1,4 @@
-name: Publish Channel Finder
+name: Publish Copilot Channel Library
 
 on:
   push:
@@ -13,7 +13,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: channel-finder-pages
+  group: channel-library-pages
   cancel-in-progress: false
 
 jobs:

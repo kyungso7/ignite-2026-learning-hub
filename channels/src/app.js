@@ -23,7 +23,7 @@ function renderHelp(){
  if(helpPage){helpPage.render();return;}
  if(helpLoad)return;
  if(!document.getElementById('helpStyles')){const style=document.createElement('link');style.id='helpStyles';style.rel='stylesheet';style.href='./src/help.css?v=guide-10';document.head.append(style);}
- helpLoad=import('./help.js?v=channel-address-11').then(({createHelp})=>{helpPage=createHelp({panel:$('helpPanel'),openAccount:()=>openDialog('accountDialog')});helpPage.render();}).catch(()=>{helpLoad=null;$('helpPanel').innerHTML='<div class="empty"><h1 id="helpTitle">이용 안내를 불러오지 못했습니다.</h1><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p><button class="btn" id="retryHelp">다시 불러오기</button></div>';$('retryHelp').onclick=renderHelp;});
+ helpLoad=import('./help.js?v=library-address-12').then(({createHelp})=>{helpPage=createHelp({panel:$('helpPanel'),openAccount:()=>openDialog('accountDialog')});helpPage.render();}).catch(()=>{helpLoad=null;$('helpPanel').innerHTML='<div class="empty"><h1 id="helpTitle">이용 안내를 불러오지 못했습니다.</h1><p>연결 상태를 확인한 뒤 다시 시도해 주세요.</p><button class="btn" id="retryHelp">다시 불러오기</button></div>';$('retryHelp').onclick=renderHelp;});
 }
 const admin=createAdmin({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog'),onCatalogChanged:()=>refreshCatalog(),onPermissionChanged:()=>{if(view!=='admin')render();}});
 const requests=createRequests({getClient:()=>cloud,getUser:()=>user,toast,openAccount:()=>openDialog('accountDialog')});
